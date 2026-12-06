@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import json
 import time
 import uuid
@@ -11,9 +12,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_arbitration_pipeline
-from app.db.models import DisputeCase, OrderRecord
+from app.db.models import DisputeCase, GatewayConnector, OrderRecord
 from app.db.session import get_db
 from app.schemas.dispute import DisputeRead
+from app.security.crypto import EnvelopeCryptoService
 from app.security.webhook_auth import compute_webhook_signature, verify_webhook_signature
 from app.services.evidence_collector import classify_reason_category
 from app.services.seed_demo import seed_demo_data
@@ -22,7 +24,7 @@ router = APIRouter(prefix="/simulator", tags=["Simulator"])
 
 
 class SimulateDisputeRequest(BaseModel):
-    order_id: str
+    order_id: str | None = None
     dispute_id: str | None = None
     reason_code: str = Field(default="10.4_UNAUTHORIZED")
     buyer_claim: str = Field(
@@ -31,6 +33,75 @@ class SimulateDisputeRequest(BaseModel):
     claimed_amount: float | None = None
     currency: str = "USD"
     gateway_provider: str = "mock"
+    auto_seed_order: bool = True
+
+
+def _ensure_mock_gateway(db: Session) -> str:
+    gw = db.query(GatewayConnector).filter(GatewayConnector.id == "gw_mock_sim").first()
+    if gw is None:
+        crypto = EnvelopeCryptoService()
+        creds = {"merchant_id": "merch_arbitrate_sim", "api_secret": "mock_sec_auto"}
+        gw = GatewayConnector(
+            id="gw_mock_sim",
+            name="Arbitrate Mock Gateway",
+            provider="mock",
+            environment="sandbox",
+            status="connected",
+            encrypted_credentials=crypto.encrypt_credentials(creds),
+            masked_preview=crypto.mask_credentials(creds),
+        )
+        db.add(gw)
+        db.commit()
+    return gw.id
+
+
+def _create_simulated_order(db: Session, order_id: str, reason_code: str, amount: float, currency: str) -> OrderRecord:
+    now = datetime.now(timezone.utc)
+    gw_id = _ensure_mock_gateway(db)
+    is_inr = "13.1" in reason_code or "not_received" in reason_code.lower()
+    order = OrderRecord(
+        order_id=order_id,
+        gateway_id=gw_id,
+        customer_id=f"CUST-{uuid.uuid4().hex[:5].upper()}",
+        customer_name="Alex Rivera" if not is_inr else "Jordan Blake",
+        customer_email="alex.rivera@example.com" if not is_inr else "jordan.blake@example.com",
+        amount=amount,
+        currency=currency,
+        product_name="Studio Pro Bundle + Cloud License",
+        product_type="physical_and_digital",
+        checkout_ip="73.162.44.19",
+        checkout_location="Austin, TX, US",
+        device_fingerprint="fp_macbook_sim_01",
+        historical_ips=["73.162.44.19"],
+        historical_devices=["fp_macbook_sim_01"],
+        otp_verified=True,
+        three_ds_status="3ds2_verified",
+        avs_result="full_match",
+        cvv_match=True,
+        shipping_address="500 Congress Ave, Austin, TX 78701",
+        courier_name="UPS Express",
+        tracking_number=f"1ZSIM{uuid.uuid4().hex[:10].upper()}",
+        delivery_status="delivered",
+        delivered_at=now - timedelta(days=2),
+        delivery_proof={
+            "signed_by": "A. RIVERA" if not is_inr else "J. BLAKE",
+            "gps_coords": "30.2672,-97.7431",
+        },
+        post_purchase_logs=[
+            {
+                "timestamp": (now - timedelta(days=1, hours=6)).isoformat(),
+                "event_type": "app_session",
+                "detail": "Active post-purchase session from home IP and trusted device",
+                "ip": "73.162.44.19",
+                "device_fingerprint": "fp_macbook_sim_01",
+            }
+        ],
+        purchased_at=now - timedelta(days=4),
+    )
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+    return order
 
 
 @router.post("/seed")
@@ -42,13 +113,23 @@ def trigger_demo_seed(db: Session = Depends(get_db)):
 
 @router.post("/dispute", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
 def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = Depends(get_db)):
-    """Simulate a signed payment-gateway chargeback webhook and run the LangGraph pipeline."""
-    order = db.query(OrderRecord).filter(OrderRecord.order_id == payload.order_id).first()
+    """Simulate a signed payment-gateway chargeback webhook (auto-seeding order telemetry if requested) and run LangGraph."""
+    order_id = payload.order_id or f"ORD-SIM-{uuid.uuid4().hex[:6].upper()}"
+    order = db.query(OrderRecord).filter(OrderRecord.order_id == order_id).first()
     if order is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Order '{payload.order_id}' not found",
-        )
+        if payload.auto_seed_order:
+            order = _create_simulated_order(
+                db,
+                order_id=order_id,
+                reason_code=payload.reason_code,
+                amount=payload.claimed_amount or 499.0,
+                currency=payload.currency,
+            )
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Order '{order_id}' not found",
+            )
 
     dispute_id = payload.dispute_id or f"DSP-SIM-{uuid.uuid4().hex[:6].upper()}"
     if db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first():
@@ -58,7 +139,7 @@ def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = D
     webhook_body = json.dumps(
         {
             "dispute_id": dispute_id,
-            "order_id": payload.order_id,
+            "order_id": order.order_id,
             "gateway_provider": payload.gateway_provider,
             "reason_code": payload.reason_code,
             "buyer_claim": payload.buyer_claim,
@@ -73,7 +154,7 @@ def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = D
 
     dispute = DisputeCase(
         dispute_id=dispute_id,
-        order_id=payload.order_id,
+        order_id=order.order_id,
         gateway_provider=payload.gateway_provider,
         reason_code=payload.reason_code,
         reason_category=classify_reason_category(payload.reason_code, payload.buyer_claim),

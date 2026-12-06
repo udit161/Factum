@@ -76,14 +76,19 @@ export function WebhookSimulatorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-xl border border-slate-800 bg-[#11141B] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Zap className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-semibold text-slate-100">Simulate Chargeback Webhook</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c0302]/80 p-4 backdrop-blur-xs">
+      <div className="bb-card w-full max-w-lg bg-[#1a0805]">
+        <i className="bb-corner bb-corner--tl" aria-hidden="true" />
+        <i className="bb-corner bb-corner--tr" aria-hidden="true" />
+        <i className="bb-corner bb-corner--bl" aria-hidden="true" />
+        <i className="bb-corner bb-corner--br" aria-hidden="true" />
+
+        <div className="flex items-center justify-between border-b border-[var(--hair)] px-5 py-4">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F2E3E0]">
+            <span className="h-1.5 w-1.5 bg-[#F2E3E0]" />
+            <span>Simulate Chargeback Webhook</span>
           </div>
-          <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+          <button onClick={onClose} className="p-1 text-[#F2E3E0]/60 hover:text-[#F2E3E0]" aria-label="Close modal">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -93,25 +98,25 @@ export function WebhookSimulatorModal({
             <button
               type="button"
               onClick={() => applyPreset("unauth")}
-              className="rounded-md border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500/50"
+              className="border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1 text-[11px] uppercase tracking-wider text-[#F2E3E0]/75 hover:border-[#F2E3E0]"
             >
               Preset: 10.4 Unauthorized
             </button>
             <button
               type="button"
               onClick={() => applyPreset("inr")}
-              className="rounded-md border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500/50"
+              className="border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1 text-[11px] uppercase tracking-wider text-[#F2E3E0]/75 hover:border-[#F2E3E0]"
             >
               Preset: 13.1 Item Not Received
             </button>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400">Monitored Order</label>
+            <label className="block text-[11px] uppercase tracking-wider text-[#F2E3E0]/60">Monitored Order</label>
             <select
               value={orderId}
               onChange={(e) => handleOrderChange(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-800 bg-[#0B0D12] px-3 py-2 text-sm text-slate-100 focus:border-emerald-500/60 focus:outline-none"
+              className="mt-1 w-full border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-sm text-[#F2E3E0] focus:border-[#F2E3E0]/60 focus:outline-none"
               required
             >
               {orders.map((o) => (
@@ -124,11 +129,11 @@ export function WebhookSimulatorModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-400">Reason Code</label>
+              <label className="block text-[11px] uppercase tracking-wider text-[#F2E3E0]/60">Reason Code</label>
               <select
                 value={reasonCode}
                 onChange={(e) => setReasonCode(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-[#0B0D12] px-3 py-2 text-sm text-slate-100 focus:border-emerald-500/60 focus:outline-none"
+                className="mt-1 w-full border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-sm text-[#F2E3E0] focus:border-[#F2E3E0]/60 focus:outline-none"
               >
                 <option value="10.4_UNAUTHORIZED">10.4_UNAUTHORIZED</option>
                 <option value="13.1_ITEM_NOT_RECEIVED">13.1_ITEM_NOT_RECEIVED</option>
@@ -136,46 +141,38 @@ export function WebhookSimulatorModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400">Claimed Amount (USD)</label>
+              <label className="block text-[11px] uppercase tracking-wider text-[#F2E3E0]/60">Claimed Amount (USD)</label>
               <input
                 type="number"
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-[#0B0D12] px-3 py-2 text-sm text-slate-100 focus:border-emerald-500/60 focus:outline-none"
+                className="mt-1 w-full border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-sm text-[#F2E3E0] focus:border-[#F2E3E0]/60 focus:outline-none"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400">Buyer Claim Statement</label>
+            <label className="block text-[11px] uppercase tracking-wider text-[#F2E3E0]/60">Buyer Claim Statement</label>
             <textarea
               rows={3}
               value={buyerClaim}
               onChange={(e) => setBuyerClaim(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-800 bg-[#0B0D12] px-3 py-2 text-sm text-slate-100 focus:border-emerald-500/60 focus:outline-none"
+              className="mt-1 w-full border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-sm text-[#F2E3E0] focus:border-[#F2E3E0]/60 focus:outline-none"
               required
             />
           </div>
 
-          {error && <p className="text-xs text-rose-400">{error}</p>}
+          {error && <p className="text-xs text-[#ff4d3d]">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
-            >
+            <button type="button" onClick={onClose} className="bb-btn">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-            >
+            <button type="submit" disabled={submitting} className="bb-btn bb-btn--solid disabled:opacity-50">
               <Zap className="h-3.5 w-3.5" />
-              {submitting ? "Running LangGraph..." : "Trigger Signed Webhook"}
+              {submitting ? "Running LangGraph..." : "Trigger Signed Webhook *"}
             </button>
           </div>
         </form>

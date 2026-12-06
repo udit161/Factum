@@ -6,6 +6,62 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
+class DisputeInput(BaseModel):
+    """Typed input contract for a chargeback dispute entering the arbitration pipeline."""
+
+    dispute_id: str
+    order_id: str
+    gateway_name: str = "mock"
+    reason_code: str = Field(..., description="e.g., 10.4_UNAUTHORIZED, 13.1_ITEM_NOT_RECEIVED")
+    claimed_amount: float = Field(..., gt=0)
+    currency: str = "USD"
+    buyer_claim_notes: str = ""
+
+
+class EvidenceBundle(BaseModel):
+    """Aggregated order, telemetry, authentication, fulfillment, and usage evidence."""
+
+    order_id: str
+    order_details: Dict[str, Any] = Field(default_factory=dict)
+    checkout_ip: str = ""
+    checkout_geo: str = ""
+    device_fingerprint: str = ""
+    otp_verified: bool = False
+    three_ds_status: str = "not_enrolled"
+    avs_result: str = "unavailable"
+    cvv_match: bool = False
+    shipping_status: str = "pending"
+    delivery_status: str = "pending"
+    purchased_at: Optional[str] = None
+    delivered_at: Optional[str] = None
+    delivery_proof: Dict[str, Any] = Field(default_factory=dict)
+    post_purchase_usage_logs: List[Dict[str, Any]] = Field(default_factory=list)
+    historical_ips: List[str] = Field(default_factory=list)
+    historical_devices: List[str] = Field(default_factory=list)
+    historical_session_baselines: Dict[str, Any] = Field(default_factory=dict)
+
+
+class FactCheckItem(BaseModel):
+    """Single deterministic rule check comparing buyer claim against hard evidence."""
+
+    rule_id: str
+    label: str
+    passed: bool
+    evidence_summary: str
+    contradicts_claim: bool
+    weight: float = Field(..., ge=0.0, le=1.0)
+
+
+class ContradictionReport(BaseModel):
+    """Structured contradiction scoring output (0.0 - 1.0) from deterministic rules."""
+
+    contradiction_score: float = Field(..., ge=0.0, le=1.0)
+    verdict_leaning: str
+    fact_checks: List[FactCheckItem] = Field(default_factory=list)
+    contradiction_highlights: List[str] = Field(default_factory=list)
+    missing_signals: List[str] = Field(default_factory=list)
+
+
 class WebhookDisputePayload(BaseModel):
     dispute_id: str
     order_id: str

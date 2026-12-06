@@ -137,6 +137,35 @@ def rerun_arbitration(dispute_id: str, db: Session = Depends(get_db)):
     return _serialize_dispute(dispute)
 
 
+@router.get("/{dispute_id}/trace")
+def inspect_arbitration_trace(dispute_id: str, db: Session = Depends(get_db)):
+    """Inspect full LangGraph step_traces, contradiction_report, rebuttal_draft, and packet_manifest."""
+    dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
+    if dispute is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dispute not found")
+    manifest = dispute.packet_manifest or build_packet_manifest(dispute)
+    return {
+        "dispute_id": dispute.dispute_id,
+        "order_id": dispute.order_id,
+        "status": dispute.status,
+        "step_traces": dispute.agent_trace or [],
+        "contradiction_report": {
+            "contradiction_score": manifest.get("contradiction_score_normalized", round(dispute.contradiction_score / 100.0, 4)),
+            "verdict_leaning": manifest.get("verdict_leaning", dispute.risk_level),
+            "fact_checks": dispute.proof_flags or [],
+            "missing_signals": manifest.get("missing_evidence", []),
+        },
+        "rebuttal_draft": {
+            "executive_summary": manifest.get("executive_summary", ""),
+            "rebuttal_narrative": dispute.rebuttal_narrative,
+            "rebuttal_source": dispute.rebuttal_source,
+            "missing_evidence": manifest.get("missing_evidence", []),
+            "grounding_verified": manifest.get("grounding_verified", True),
+        },
+        "packet_manifest": manifest,
+    }
+
+
 @router.get("/{dispute_id}/packet/json")
 def download_packet_json(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()

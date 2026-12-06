@@ -1,12 +1,18 @@
 """Deterministic Contradiction Analysis Engine.
 
-Evaluates hard-fact rules against aggregated order evidence and the buyer's dispute reason
-to produce an explainable contradiction_score (0-100) and structured proof flags.
+Evaluates hard-fact rules against aggregated order evidence BEFORE any LLM call
+to produce:
+- A typed `ContradictionReport` (`contradiction_score` 0.0-1.0, `verdict_leaning`,
+  `fact_checks: list[FactCheckItem]`, `contradiction_highlights`, `missing_signals`)
+- Backwards-compatible 0-100 score + `proof_flags` for API/DB persistence.
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List
+
+from app.config import get_settings
+from app.schemas.dispute import ContradictionReport, EvidenceBundle, FactCheckItem
 
 
 def _make_flag(
@@ -29,15 +35,91 @@ def _make_flag(
     }
 
 
-def evaluate_contradictions(
-    reason_category: str,
-    evidence: Dict[str, Any],
-) -> Dict[str, Any]:
-    """Run deterministic rule checks and compute contradiction score + proof flags."""
+def _normalize_reason(reason_category: str) -> str:
+    rc = reason_category.strip().lower()
+    if rc in {"unauthorized", "fraud", "unrecognized", "10.4"}:
+        return "unauthorized"
+    if rc in {"item_not_received", "not_delivered", "goods_not_received", "13.1"}:
+        return "item_not_received"
+    return rc
+
+
+def _evidence_to_dict(evidence: Dict[str, Any] | EvidenceBundle) -> Dict[str, Any]:
+    if isinstance(evidence, EvidenceBundle):
+        baselines = evidence.historical_session_baselines or {}
+        return {
+            "telemetry": {
+                "checkout_ip": evidence.checkout_ip,
+                "checkout_location": evidence.checkout_geo,
+                "device_fingerprint": evidence.device_fingerprint,
+                "historical_ips": evidence.historical_ips,
+                "historical_devices": evidence.historical_devices,
+                "ip_matches_history": baselines.get(
+                    "ip_matches_history", evidence.checkout_ip in evidence.historical_ips
+                ),
+                "device_matches_history": baselines.get(
+                    "device_matches_history", evidence.device_fingerprint in evidence.historical_devices
+                ),
+            },
+            "authentication": {
+                "otp_verified": evidence.otp_verified,
+                "three_ds_status": evidence.three_ds_status,
+                "avs_result": evidence.avs_result,
+                "cvv_match": evidence.cvv_match,
+                "billing_shipping_match": baselines.get("billing_shipping_match", False),
+            },
+            "fulfillment": {
+                "shipping_address": (evidence.delivery_proof or {}).get("shipping_address", ""),
+                "courier_name": (evidence.delivery_proof or {}).get("courier_name", ""),
+                "tracking_number": (evidence.delivery_proof or {}).get("tracking_number", ""),
+                "delivery_status": evidence.delivery_status,
+                "delivered_at": evidence.delivered_at,
+                "delivery_proof": evidence.delivery_proof,
+            },
+            "post_purchase_logs": evidence.post_purchase_usage_logs,
+        }
+    return evidence
+
+
+def _detect_missing_signals(evidence: Dict[str, Any]) -> List[str]:
     telemetry = evidence.get("telemetry", {})
     auth = evidence.get("authentication", {})
     fulfillment = evidence.get("fulfillment", {})
     post_logs = evidence.get("post_purchase_logs", [])
+    delivery_proof = fulfillment.get("delivery_proof", {})
+
+    missing: List[str] = []
+    if not telemetry.get("checkout_ip"):
+        missing.append("missing_checkout_ip")
+    if not telemetry.get("device_fingerprint"):
+        missing.append("missing_device_fingerprint")
+    if not telemetry.get("historical_ips") and not telemetry.get("historical_devices"):
+        missing.append("missing_historical_session_baseline")
+    if not auth.get("otp_verified") and str(auth.get("three_ds_status", "")).lower() in {"", "not_enrolled"}:
+        missing.append("missing_otp_or_3ds_log")
+    if not fulfillment.get("tracking_number"):
+        missing.append("missing_courier_tracking")
+    if not fulfillment.get("delivered_at"):
+        missing.append("missing_delivery_timestamp")
+    if not (delivery_proof.get("signed_by") or delivery_proof.get("photo_url") or delivery_proof.get("gps_coords")):
+        missing.append("missing_pod_signature_or_gps")
+    if not post_logs:
+        missing.append("missing_post_purchase_usage_logs")
+    return missing
+
+
+def evaluate_contradictions(
+    reason_category: str,
+    evidence: Dict[str, Any] | EvidenceBundle,
+) -> Dict[str, Any]:
+    """Run deterministic rule checks and compute contradiction score + proof flags."""
+    ev = _evidence_to_dict(evidence)
+    normalized_reason = _normalize_reason(reason_category)
+
+    telemetry = ev.get("telemetry", {})
+    auth = ev.get("authentication", {})
+    fulfillment = ev.get("fulfillment", {})
+    post_logs = ev.get("post_purchase_logs", [])
     delivery_proof = fulfillment.get("delivery_proof", {})
 
     flags: List[Dict[str, Any]] = []
@@ -50,10 +132,14 @@ def evaluate_contradictions(
     avs_match = str(auth.get("avs_result", "")).lower() in {"y", "m", "match", "full_match"}
     cvv_match = bool(auth.get("cvv_match"))
 
-    delivered = str(fulfillment.get("delivery_status", "")).lower() == "delivered" and bool(
-        fulfillment.get("delivered_at")
+    delivered = (
+        str(fulfillment.get("delivery_status", "")).lower() == "delivered"
+        and bool(fulfillment.get("delivered_at"))
+        and bool(fulfillment.get("tracking_number"))
     )
-    has_signature_or_photo = bool(delivery_proof.get("signed_by") or delivery_proof.get("photo_url") or delivery_proof.get("gps_coords"))
+    has_signature_or_photo = bool(
+        delivery_proof.get("signed_by") or delivery_proof.get("photo_url") or delivery_proof.get("gps_coords")
+    )
 
     matching_post_logs = [
         log
@@ -63,8 +149,8 @@ def evaluate_contradictions(
         in (telemetry.get("historical_devices") or [telemetry.get("device_fingerprint")])
     ]
 
-    if reason_category == "unauthorized":
-        # Rule 1: Historical IP match
+    if normalized_reason == "unauthorized":
+        # Rule 1: Historical IP/geo match
         flags.append(
             _make_flag(
                 rule_id="RULE_IP_HISTORY_MATCH",
@@ -118,27 +204,27 @@ def evaluate_contradictions(
             )
         )
 
-        # Rule 4: Post-purchase digital/app usage from customer IP/device
-        has_usage = len(post_logs) > 0
+        # Rule 4: Post-purchase digital/app usage or verified delivery to cardholder address
+        has_usage_or_verified_delivery = len(post_logs) > 0 or (delivered and avs_match)
         flags.append(
             _make_flag(
                 rule_id="RULE_POST_PURCHASE_USAGE",
                 category="Post-Purchase Activity",
-                severity="high" if matching_post_logs else ("medium" if has_usage else "info"),
-                contradicts_claim=has_usage,
-                weight=25 if matching_post_logs else (15 if has_usage else 0),
+                severity="high" if matching_post_logs else ("medium" if has_usage_or_verified_delivery else "info"),
+                contradicts_claim=has_usage_or_verified_delivery,
+                weight=25 if matching_post_logs else (18 if len(post_logs) > 0 else (15 if delivered and avs_match else 0)),
                 summary=(
-                    f"Recorded {len(post_logs)} post-purchase usage/login event(s), with {len(matching_post_logs)} "
-                    "originating from the cardholder's known IP/device."
-                    if has_usage
-                    else "No post-purchase digital/app usage logs recorded."
+                    f"Recorded {len(post_logs)} post-purchase usage/login event(s) ({len(matching_post_logs)} from known IP/device)"
+                    + (f" and verified delivery to {fulfillment.get('shipping_address')}." if delivered else ".")
+                    if has_usage_or_verified_delivery
+                    else "No post-purchase digital/app usage logs or verified delivery recorded."
                 ),
-                evidence_refs=["post_purchase_logs"],
+                evidence_refs=["post_purchase_logs", "fulfillment.shipping_address"],
             )
         )
 
-    elif reason_category == "item_not_received":
-        # Rule 1: Carrier delivery confirmation
+    elif normalized_reason == "item_not_received":
+        # Rule 1: Carrier delivery confirmation with timestamp and tracking ID
         flags.append(
             _make_flag(
                 rule_id="RULE_CARRIER_DELIVERY_CONFIRMED",
@@ -150,7 +236,7 @@ def evaluate_contradictions(
                     f"{fulfillment.get('courier_name')} tracking {fulfillment.get('tracking_number')} "
                     f"confirms delivery on {fulfillment.get('delivered_at')} to {fulfillment.get('shipping_address')}."
                     if delivered
-                    else f"Carrier delivery is not confirmed (status: {fulfillment.get('delivery_status')})."
+                    else f"Carrier delivery is not confirmed with tracking+timestamp (status: {fulfillment.get('delivery_status')})."
                 ),
                 evidence_refs=["fulfillment.tracking_number", "fulfillment.delivered_at"],
             )
@@ -212,7 +298,6 @@ def evaluate_contradictions(
         )
 
     else:
-        # Generic fallback rules for other reason codes (e.g. not_as_described)
         auth_ok = otp_verified or three_ds_passed or ip_match
         flags.append(
             _make_flag(
@@ -248,21 +333,79 @@ def evaluate_contradictions(
             )
         )
 
-    score = min(100, sum(flag["weight"] for flag in flags if flag["contradicts_claim"]))
+    # Friendly-fraud / policy & usage continuity cross-check
+    friendly_fraud_continuity = (
+        len(matching_post_logs) > 0 and (otp_verified or three_ds_passed or delivered)
+    )
+    if friendly_fraud_continuity:
+        flags.append(
+            _make_flag(
+                rule_id="RULE_FRIENDLY_FRAUD_CONTINUITY",
+                category="Friendly-Fraud Pattern",
+                severity="high",
+                contradicts_claim=True,
+                weight=10,
+                summary=(
+                    "Active post-purchase usage from the customer's historical IP/device combined with "
+                    "verified authentication/delivery indicates high-confidence friendly fraud."
+                ),
+                evidence_refs=["post_purchase_logs", "telemetry", "authentication"],
+            )
+        )
 
-    if score >= 70:
+    score = min(100, sum(flag["weight"] for flag in flags if flag["contradicts_claim"]))
+    score_norm = round(score / 100.0, 4)
+    missing_signals = _detect_missing_signals(ev)
+
+    settings = get_settings()
+    if score_norm >= settings.ARBITRATION_HIGH_CONTRADICTION_THRESHOLD:
         risk_level = "HIGH_CONTRADICTION"
         recommended_action = "SUBMIT_REPRESENTMENT"
-    elif score >= 40:
+        verdict_leaning = "strong_rebuttal"
+    elif score_norm >= settings.ARBITRATION_MODERATE_CONTRADICTION_THRESHOLD:
         risk_level = "MODERATE_CONTRADICTION"
         recommended_action = "MANUAL_REVIEW_RECOMMENDED"
+        verdict_leaning = "moderate_rebuttal"
     else:
         risk_level = "LOW_CONTRADICTION"
         recommended_action = "ACCEPT_OR_ESCALATE"
+        verdict_leaning = "insufficient_evidence" if len(missing_signals) >= 4 else "weak_defense"
+
+    fact_checks = [
+        FactCheckItem(
+            rule_id=f["rule_id"],
+            label=f["category"],
+            passed=f["contradicts_claim"],
+            evidence_summary=f["summary"],
+            contradicts_claim=f["contradicts_claim"],
+            weight=round(f["weight"] / 100.0, 2),
+        )
+        for f in flags
+    ]
+
+    report = ContradictionReport(
+        contradiction_score=score_norm,
+        verdict_leaning=verdict_leaning,
+        fact_checks=fact_checks,
+        contradiction_highlights=[f["summary"] for f in flags if f["contradicts_claim"]],
+        missing_signals=missing_signals,
+    )
 
     return {
         "contradiction_score": score,
         "risk_level": risk_level,
         "recommended_action": recommended_action,
+        "verdict_leaning": verdict_leaning,
+        "missing_signals": missing_signals,
         "proof_flags": flags,
+        "contradiction_report": report.model_dump(),
     }
+
+
+def build_contradiction_report(
+    reason_category: str,
+    evidence: Dict[str, Any] | EvidenceBundle,
+) -> ContradictionReport:
+    """Return a typed `ContradictionReport` (0.0-1.0) from deterministic rule checks."""
+    result = evaluate_contradictions(reason_category, evidence)
+    return ContradictionReport.model_validate(result["contradiction_report"])

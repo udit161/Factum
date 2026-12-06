@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     GOOGLE_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
 
+    # Arbitration thresholds & LLM runtime configuration
+    ARBITRATION_HIGH_CONTRADICTION_THRESHOLD: float = 0.70
+    ARBITRATION_MODERATE_CONTRADICTION_THRESHOLD: float = 0.40
+    ARBITRATION_MIN_GROUNDED_FACTS: int = 1
+    ARBITRATION_LLM_TEMPERATURE: float = 0.1
+    ARBITRATION_LLM_MAX_TOKENS: int = 1200
+
     @property
     def cors_origin_list(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Database, FileCheck2, RefreshCw, Shield, Zap } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Zap } from "lucide-react";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
 import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
@@ -17,6 +17,7 @@ export default function App() {
   const [selectedDispute, setSelectedDispute] = useState<DisputeCase | null>(null);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [simulatorOrder, setSimulatorOrder] = useState<OrderRecord | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -62,116 +63,225 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-slate-100">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0B0D12]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+    <div className="relative min-h-screen bg-[#0c0302] text-[#F2E3E0]">
+      {/* Full-height Vertical Hairline Rails */}
+      <div className="pointer-events-none fixed inset-0 z-10 hidden justify-center lg:flex" aria-hidden="true">
+        <div className="h-full w-full max-w-[1320px] border-x border-[var(--hair)]" />
+      </div>
+
+      {/* Fixed BusyBox-Style Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--hair)] bg-[#0c0302]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-4 px-5 lg:px-10">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15">
-              <Shield className="h-5 w-5 text-emerald-400" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-100">
-                Arbitrate AI <span className="font-normal text-slate-500">| Merchant Command Center</span>
-              </h1>
-              <p className="text-[11px] text-slate-400">
-                Friendly-Fraud Contradiction Engine &amp; Automated Representment
-              </p>
-            </div>
+            <svg width="31" height="31" viewBox="0 0 31 31" fill="none" aria-hidden="true">
+              <polygon points="15.5,2 28,9.2 28,21.8 15.5,29 3,21.8 3,9.2" stroke="#F2E3E0" strokeWidth="1.3" />
+              <polyline points="3,9.2 15.5,16.4 28,9.2" stroke="#F2E3E0" strokeWidth="1.2" />
+              <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" strokeWidth="1.2" />
+            </svg>
+            <span className="text-base font-medium tracking-[-0.02em] text-[#F2E3E0]">
+              Arbitrate AI<sup className="ml-0.5 text-[10px] opacity-70">®</sup>
+            </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <nav className="flex rounded-lg border border-slate-800 bg-[#11141B] p-0.5 text-xs">
-              <button
-                onClick={() => setTab("disputes")}
-                className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                  tab === "disputes" ? "bg-slate-800 text-slate-100" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                Dispute Queue ({disputes.length})
-              </button>
-              <button
-                onClick={() => setTab("gateways")}
-                className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                  tab === "gateways" ? "bg-slate-800 text-slate-100" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                Gateways &amp; Orders ({orders.length})
-              </button>
-            </nav>
+          <nav className="hidden items-center gap-7 text-sm lg:flex" aria-label="Primary Navigation">
+            <button
+              onClick={() => setTab("disputes")}
+              aria-current={tab === "disputes" ? "page" : undefined}
+              className={`relative transition-colors ${
+                tab === "disputes"
+                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
+                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
+              }`}
+            >
+              Disputes*, ({disputes.length})
+            </button>
+            <button
+              onClick={() => setTab("gateways")}
+              aria-current={tab === "gateways" ? "page" : undefined}
+              className={`relative transition-colors ${
+                tab === "gateways"
+                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
+                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
+              }`}
+            >
+              Gateways &amp; Orders*, ({orders.length})
+            </button>
+          </nav>
 
+          <div className="hidden items-center gap-2.5 lg:flex">
             <button
               onClick={() => {
                 setSimulatorOrder(null);
                 setSimulatorOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+              className="bb-btn bb-btn--solid"
             >
               <Zap className="h-3.5 w-3.5" />
-              Simulate Chargeback
+              <span>Simulate Dispute</span>
+              <span>*</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
-
             <button
               onClick={loadAll}
-              className="rounded-lg border border-slate-800 bg-[#11141B] p-2 text-slate-400 hover:text-slate-100"
+              className="border border-[var(--hair)] p-2.5 text-[#F2E3E0]/70 hover:border-[#F2E3E0] hover:text-[#F2E3E0]"
               title="Refresh data"
+              aria-label="Refresh data"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </button>
           </div>
+
+          {/* Mobile Burger */}
+          <button
+            className="flex h-6 w-[33px] flex-col justify-center gap-[7px] lg:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            <span className={`block h-px w-[33px] bg-[#F2E3E0] transition-transform ${mobileMenuOpen ? "translate-y-1 rotate-12" : ""}`} />
+            <span className={`block h-px w-[33px] bg-[#F2E3E0] transition-transform ${mobileMenuOpen ? "-translate-y-1 -rotate-12" : ""}`} />
+          </button>
         </div>
       </header>
 
+      {/* Mobile Fullscreen Navigation */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 flex flex-col justify-between bg-[#0c0302] px-6 pb-10 pt-24 lg:hidden">
+          <div>
+            <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.14em] text-[#F2E3E0]/65">
+              <span className="h-1.5 w-1.5 bg-[#F2E3E0]" />
+              <span className="h-px w-2.5 bg-[#F2E3E0]/40" />
+              <span>Navigation</span>
+            </div>
+            <div className="mt-6 flex flex-col gap-5 text-3xl font-normal tracking-[-0.03em]">
+              <button
+                onClick={() => {
+                  setTab("disputes");
+                  setMobileMenuOpen(false);
+                }}
+                className="text-left text-[#F2E3E0]"
+              >
+                Disputes*,
+              </button>
+              <button
+                onClick={() => {
+                  setTab("gateways");
+                  setMobileMenuOpen(false);
+                }}
+                className="text-left text-[#F2E3E0]/70"
+              >
+                Gateways &amp; Orders*,
+              </button>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSimulatorOrder(null);
+              setSimulatorOpen(true);
+            }}
+            className="bb-btn bb-btn--solid w-fit"
+          >
+            <span>Simulate Dispute *</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Blueprint Hero Strip */}
+      <section className="relative overflow-hidden border-b border-[var(--hair)] bg-[radial-gradient(circle_at_70%_40%,rgba(168,52,28,0.22),#0c0302_70%)] py-10">
+        <div className="bb-grain absolute inset-0" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[var(--hair)]" aria-hidden="true" />
+        <div className="relative z-10 mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-8 px-5 lg:px-10">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
+              <span className="h-1.5 w-1.5 bg-[#F2E3E0]" />
+              <span className="h-px w-2.5 bg-[#F2E3E0]/40" />
+              <span>Less Fraud, More Recovery</span>
+            </div>
+            <h1 className="mt-3 text-3xl font-light tracking-[-0.03em] leading-[1.06] text-[#F2E3E0] sm:text-5xl">
+              Chargeback Arbitration
+              <br />
+              for modern merchants
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-[#F2E3E0]/70">
+              Deterministic contradiction scoring, LangGraph + Gemini evidence synthesis, and bank-ready PDF representment packets.
+            </p>
+          </div>
+
+          {/* Rotating 3D Cube */}
+          <div className="bb-cube-wrap hidden sm:block" aria-hidden="true">
+            <div className="bb-cube">
+              <div className="bb-cube__face bb-cube__face--front">
+                <svg width="28" height="28" viewBox="0 0 31 31" fill="none">
+                  <polygon points="15.5,3 26,9 26,22 15.5,28 5,22 5,9" stroke="#F2E3E0" strokeWidth="1.2" />
+                  <circle cx="15.5" cy="15.5" r="2" fill="#F2E3E0" />
+                </svg>
+              </div>
+              <div className="bb-cube__face bb-cube__face--back" />
+              <div className="bb-cube__face bb-cube__face--right" />
+              <div className="bb-cube__face bb-cube__face--left" />
+              <div className="bb-cube__face bb-cube__face--top" />
+              <div className="bb-cube__face bb-cube__face--bottom" />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl space-y-6 px-6 py-6">
+      <main className="relative z-20 mx-auto max-w-[1320px] space-y-8 px-5 py-8 lg:px-10">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+          <div className="border border-[#ff4d3d]/60 bg-[#ff4d3d]/10 px-4 py-3 text-xs text-[#ff4d3d]">
             {error} — Make sure the FastAPI backend is running on <code className="font-mono">localhost:8000</code>.
           </div>
         )}
 
-        {/* KPI Strip */}
+        {/* Corner-Bracket KPI Strip */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-800/90 bg-[#11141B] p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Disputed Volume</span>
-              <Activity className="h-4 w-4 text-slate-500" />
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-100">
+          <div className="bb-card p-5">
+            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
+            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+            <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">01 / Disputed Volume</div>
+            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
               ${stats.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">{disputes.length} active chargeback case(s)</div>
+            <div className="mt-1 text-[11px] text-[#F2E3E0]/50">{disputes.length} active chargeback case(s)</div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/90 bg-[#11141B] p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Friendly-Fraud Contradictions</span>
-              <Shield className="h-4 w-4 text-emerald-400" />
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-400">
+          <div className="bb-card p-5">
+            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
+            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+            <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">02 / Contradictions</div>
+            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
               {stats.highContradiction}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">Score &ge; 70 (Ready to contest)</div>
+            <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Score &ge; 70 (Ready to contest)</div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/90 bg-[#11141B] p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Avg Contradiction Score</span>
-              <Database className="h-4 w-4 text-sky-400" />
+          <div className="bb-card p-5">
+            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
+            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+            <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">03 / Avg Score</div>
+            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
+              {stats.avgScore} <span className="text-sm text-[#F2E3E0]/45">/ 100</span>
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-100">
-              {stats.avgScore} <span className="text-sm font-normal text-slate-500">/ 100</span>
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">Deterministic rule engine</div>
+            <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Deterministic rule engine</div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/90 bg-[#11141B] p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Representment Packets</span>
-              <FileCheck2 className="h-4 w-4 text-amber-400" />
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-100">{stats.readyPackets}</div>
-            <div className="mt-1 text-[11px] text-slate-500">Bank-ready PDF &amp; JSON exports</div>
+          <div className="bb-card p-5">
+            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
+            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
+            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+            <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">04 / Ready Packets</div>
+            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">{stats.readyPackets}</div>
+            <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Bank-ready PDF &amp; JSON exports</div>
           </div>
         </section>
 
@@ -193,6 +303,30 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Footer */}
+      <footer className="relative z-20 mt-12 border-t border-[var(--hair)] py-8">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#F2E3E0]/55 lg:px-10">
+          <span>Arbitrate AI® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
+          <div className="flex gap-5">
+            <button onClick={() => setTab("disputes")} className="hover:text-[#F2E3E0]">
+              Disputes*,
+            </button>
+            <button onClick={() => setTab("gateways")} className="hover:text-[#F2E3E0]">
+              Gateways*,
+            </button>
+            <button
+              onClick={() => {
+                setSimulatorOrder(null);
+                setSimulatorOpen(true);
+              }}
+              className="hover:text-[#F2E3E0]"
+            >
+              Simulator*,
+            </button>
+          </div>
+        </div>
+      </footer>
 
       <DisputeDetailDrawer
         dispute={selectedDispute}

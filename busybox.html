@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a0805" />
+  <title>BusyBox® — Sales Automations for busy law firms</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0302;
+      --bg-2: #1a0805;
+      --cream: #F2E3E0;
+      --cream-80: rgba(242, 227, 224, 0.80);
+      --cream-70: rgba(242, 227, 224, 0.70);
+      --cream-60: rgba(242, 227, 224, 0.60);
+      --cream-40: rgba(242, 227, 224, 0.40);
+      --hair: rgba(242, 227, 224, 0.16);
+      --hair-strong: rgba(242, 227, 224, 0.28);
+      --glass: rgba(242, 227, 224, 0.045);
+      --alert: #ff4d3d;
+      --alert-bg: rgba(255, 77, 61, 0.14);
+      --glow: rgba(242, 130, 95, 0.18);
+      --font: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --pagew: 1320px;
+      --header-h: 76px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      color: var(--cream);
+      color-scheme: dark;
+      font-family: var(--font);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--cream);
+      font-family: var(--font);
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      html.has-cursor, html.has-cursor a, html.has-cursor button {
+        cursor: none;
+      }
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; }
+    ul, ol { margin: 0; padding: 0; list-style: none; }
+    h1, h2, h3, p { margin: 0; }
+
+    :focus-visible {
+      outline: 1px solid var(--cream);
+      outline-offset: 4px;
+    }
+
+    /* Custom Cursor */
+    .cursor {
+      position: fixed;
+      top: 0; left: 0;
+      width: 10px; height: 10px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate3d(-50%, -50%, 0);
+      opacity: 0;
+      transition: opacity 0.2s var(--ease);
+    }
+    .cursor__dot {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: var(--cream);
+      transition: transform 0.25s var(--ease), background 0.25s var(--ease);
+    }
+    .cursor.is-active { opacity: 1; }
+    .cursor.is-hover .cursor__dot { transform: scale(2.8); opacity: 0.35; }
+    @media (hover: none), (pointer: coarse) { .cursor { display: none; } }
+
+    /* Vertical Hairline Rails */
+    .rails {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      display: flex;
+      justify-content: center;
+    }
+    .rails__inner {
+      width: 100%;
+      max-width: var(--pagew);
+      height: 100%;
+      border-left: 1px solid var(--hair);
+      border-right: 1px solid var(--hair);
+    }
+    @media (max-width: 1023px) { .rails { display: none; } }
+
+    /* Container */
+    .wrap {
+      width: 100%;
+      max-width: var(--pagew);
+      margin: 0 auto;
+      padding: 0 40px;
+      position: relative;
+      z-index: 2;
+    }
+    @media (max-width: 767px) { .wrap { padding: 0 20px; } }
+
+    .hairline {
+      width: 100%;
+      height: 1px;
+      background: var(--hair);
+      border: 0;
+      margin: 0;
+    }
+
+    /* Typography helpers */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cream-70);
+    }
+    .tag__dot {
+      width: 5px; height: 5px;
+      background: var(--cream);
+      display: inline-block;
+    }
+    .tag__rule {
+      width: 10px; height: 1px;
+      background: var(--cream-40);
+      display: inline-block;
+    }
+
+    .h2 {
+      font-size: clamp(2.1rem, 4.4vw, 4.1rem);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--cream);
+    }
+    .split-line {
+      display: block;
+      overflow: hidden;
+    }
+    .split-line > span {
+      display: inline-block;
+      transform: translateY(105%);
+      opacity: 0;
+      transition: transform 0.85s var(--ease), opacity 0.85s var(--ease);
+    }
+    .is-revealed .split-line > span {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .is-revealed .split-line--b > span {
+      transition-delay: 0.12s;
+    }
+
+    /* Buttons: rectangular, text-roll + invert fill */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 20px;
+      border: 1px solid var(--cream-40);
+      background: transparent;
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease);
+      white-space: nowrap;
+    }
+    .button--solid {
+      background: var(--cream);
+      color: var(--bg);
+      border-color: var(--cream);
+    }
+    .button__label {
+      position: relative;
+      display: inline-block;
+      height: 1.2em;
+      overflow: hidden;
+      line-height: 1.2em;
+    }
+    .button__label span {
+      display: block;
+      transition: transform 0.35s var(--ease);
+    }
+    .button__label span:last-child {
+      position: absolute;
+      top: 100%;
+      left: 0;
+    }
+    .button__star {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+    .button__arrow {
+      width: 12px; height: 12px;
+      transition: transform 0.35s var(--ease);
+    }
+    .button:hover {
+      background: var(--cream);
+      color: var(--bg);
+      border-color: var(--cream);
+    }
+    .button--solid:hover {
+      background: transparent;
+      color: var(--cream);
+    }
+    .button:hover .button__label span { transform: translateY(-100%); }
+    .button:hover .button__arrow { transform: translate(2px, -2px); }
+
+    /* 1. Header */
+    .site-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      z-index: 40;
+      border-bottom: 1px solid var(--hair);
+      background: rgba(12, 3, 2, 0.78);
+      backdrop-filter: blur(12px);
+    }
+    .site-header__inner {
+      max-width: var(--pagew);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    @media (max-width: 767px) { .site-header__inner { padding: 0 20px; } }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .brand sup { font-size: 10px; opacity: 0.7; margin-left: 1px; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .nav__link {
+      font-size: 14px;
+      color: var(--cream-70);
+      transition: color 0.25s var(--ease);
+      position: relative;
+    }
+    .nav__link:hover, .nav__link.is-active { color: var(--cream); }
+    .nav__link.is-active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 6px; bottom: -4px;
+      height: 1px;
+      background: var(--cream);
+    }
+
+    .burger {
+      display: none;
+      width: 33px;
+      height: 24px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+      z-index: 60;
+    }
+    .burger span {
+      display: block;
+      width: 33px;
+      height: 1px;
+      background: var(--cream);
+      transition: transform 0.3s var(--ease);
+    }
+    .burger[aria-expanded="true"] span:first-child { transform: translateY(4px) rotate(12deg); }
+    .burger[aria-expanded="true"] span:last-child { transform: translateY(-4px) rotate(-12deg); }
+
+    @media (max-width: 1023px) {
+      .nav, .header-cta { display: none; }
+      .burger { display: inline-flex; }
+    }
+
+    /* Mobile Full-Screen Menu */
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 108px 24px 36px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease);
+    }
+    .mobile-menu.is-open { opacity: 1; pointer-events: auto; }
+    .mobile-menu__links {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .mobile-menu__link {
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      color: var(--cream-70);
+    }
+    .mobile-menu__link.is-active { color: var(--cream); }
+
+    /* 2. Hero */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      padding: calc(var(--header-h) + 48px) 0 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .stage__bg {
+      position: absolute;
+      inset: -4%;
+      background:
+        radial-gradient(circle at 62% 45%, rgba(168, 52, 28, 0.28) 0%, rgba(26, 8, 5, 0.72) 45%, #0c0302 82%),
+        linear-gradient(180deg, #1a0805 0%, #0c0302 100%);
+      transform: scale(1.05);
+      transition: transform 0.25s ease-out;
+    }
+    #hero-glow-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.75;
+    }
+    .stage__grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.07;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .stage__fog {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 240px;
+      background: linear-gradient(to bottom, transparent, var(--bg));
+    }
+
+    /* Hero Axis Lines */
+    .hero__axis-h {
+      position: absolute;
+      left: 0; right: 0; top: 52%;
+      height: 1px;
+      background: var(--hair);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .hero__axis-v {
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 1px;
+      background: var(--hair);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Center 3D CSS Cube */
+    .cube-stage {
+      position: absolute;
+      left: 50%; top: 52%;
+      transform: translate(-50%, -50%);
+      width: 168px; height: 168px;
+      perspective: 900px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    @media (max-width: 767px) {
+      .cube-stage { width: 120px; height: 120px; top: 44%; opacity: 0.65; }
+    }
+    .cube-plate {
+      position: absolute;
+      inset: -34px;
+      background: radial-gradient(circle, rgba(242, 227, 224, 0.10), transparent 70%);
+      clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+      border: 1px solid var(--hair);
+    }
+    .c3 {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      --ry: 24deg;
+      --rx: -16deg;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.1s linear;
+    }
+    .c3__face {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--cream-40);
+      background: rgba(26, 8, 5, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: visible;
+      box-shadow: inset 0 0 28px rgba(242, 227, 224, 0.04);
+    }
+    .c3__face--front  { transform: translateZ(84px); }
+    .c3__face--back   { transform: rotateY(180deg) translateZ(84px); }
+    .c3__face--right  { transform: rotateY(90deg) translateZ(84px); }
+    .c3__face--left   { transform: rotateY(-90deg) translateZ(84px); }
+    .c3__face--top    { transform: rotateX(90deg) translateZ(84px); }
+    .c3__face--bottom { transform: rotateX(-90deg) translateZ(84px); }
+    @media (max-width: 767px) {
+      .c3__face--front  { transform: translateZ(60px); }
+      .c3__face--back   { transform: rotateY(180deg) translateZ(60px); }
+      .c3__face--right  { transform: rotateY(90deg) translateZ(60px); }
+      .c3__face--left   { transform: rotateY(-90deg) translateZ(60px); }
+      .c3__face--top    { transform: rotateX(90deg) translateZ(60px); }
+      .c3__face--bottom { transform: rotateX(-90deg) translateZ(60px); }
+    }
+
+    .hero__content {
+      position: relative;
+      z-index: 3;
+      max-width: 760px;
+    }
+    .hero__h1 {
+      margin-top: 20px;
+      font-size: clamp(2.6rem, 6.2vw, 5.5rem);
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+    }
+    .hero__lead {
+      margin-top: 24px;
+      max-width: 500px;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--cream-70);
+    }
+    .hero__bottom {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 80px;
+    }
+    .hero__contact {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--cream-70);
+      filter: blur(8px);
+      opacity: 0;
+      transition: filter 0.8s var(--ease), opacity 0.8s var(--ease), color 0.25s var(--ease);
+    }
+    .hero__contact.is-in { filter: blur(0); opacity: 1; }
+    .hero__contact:hover { color: var(--cream); }
+
+    /* Shared Section Padding */
+    .sec {
+      padding: 120px 0;
+      border-bottom: 1px solid var(--hair);
+      position: relative;
+    }
+    @media (max-width: 767px) { .sec { padding: 76px 0; } }
+
+    .sec__head {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    /* 3. Problem Cards */
+    .problem__cards {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      margin-top: 48px;
+    }
+    .pcard {
+      position: relative;
+      background: var(--glass);
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .pcard--flip .pcard__diagram { order: -1; }
+    @media (max-width: 900px) {
+      .pcard { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
+      .pcard--flip .pcard__diagram { order: 0; }
+    }
+
+    /* Corner Brackets */
+    .corner {
+      position: absolute;
+      width: 11px; height: 11px;
+      pointer-events: none;
+    }
+    .corner--tl { top: 0; left: 0; border-top: 1px solid var(--cream-70); border-left: 1px solid var(--cream-70); }
+    .corner--tr { top: 0; right: 0; border-top: 1px solid var(--cream-70); border-right: 1px solid var(--cream-70); }
+    .corner--bl { bottom: 0; left: 0; border-bottom: 1px solid var(--cream-70); border-left: 1px solid var(--cream-70); }
+    .corner--br { bottom: 0; right: 0; border-bottom: 1px solid var(--cream-70); border-right: 1px solid var(--cream-70); }
+
+    .pcard__copy {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    }
+    .pcard.is-revealed .pcard__copy { opacity: 1; transform: translateY(0); }
+
+    .pcard__title {
+      margin-top: 16px;
+      font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .pcard__rule {
+      width: 100%; height: 1px;
+      background: var(--hair);
+      margin: 18px 0;
+    }
+    .pcard__desc {
+      font-size: 16px;
+      color: var(--cream-70);
+      line-height: 1.55;
+    }
+
+    /* Dotted Diagram Surface */
+    .pcard__diagram {
+      position: relative;
+      border: 1px solid var(--hair);
+      background-color: rgba(12, 3, 2, 0.65);
+      background-image: radial-gradient(rgba(242, 227, 224, 0.22) 1px, transparent 1px);
+      background-size: 12px 12px;
+      padding: 20px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .pd-svg {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      display: block;
+    }
+    .pd-draw {
+      stroke-dasharray: var(--len, 300);
+      stroke-dashoffset: var(--len, 300);
+      transition: stroke-dashoffset 1.3s var(--ease);
+    }
+    .pcard.is-revealed .pd-draw { stroke-dashoffset: 0; }
+
+    .pd-frame {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(1.08);
+      opacity: 0;
+      transition: transform 0.8s var(--ease), opacity 0.8s var(--ease);
+    }
+    .pcard.is-revealed .pd-frame { transform: scale(1); opacity: 1; }
+
+    .problem__footer {
+      margin-top: 48px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-top: 32px;
+      border-top: 1px solid var(--hair);
+    }
+    .problem__footer-text {
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
+    /* 4. Solutions Accordion */
+    .integrations-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      padding: 22px 0;
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 40px;
+    }
+    .integrations-strip span {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cream-60);
+    }
+
+    .accordion { border-top: 1px solid var(--hair); }
+    .srow { border-bottom: 1px solid var(--hair); }
+    .srow__btn {
+      width: 100%;
+      padding: 26px 0;
+      display: grid;
+      grid-template-columns: 64px 44px 1fr 24px;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      transition: opacity 0.25s var(--ease);
+    }
+    @media (max-width: 639px) {
+      .srow__btn { grid-template-columns: 44px 36px 1fr 20px; gap: 10px; padding: 20px 0; }
+    }
+    .srow__num {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--cream-60);
+    }
+    .srow__title {
+      font-size: clamp(1.2rem, 2.2vw, 1.85rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .srow__plus {
+      font-size: 18px;
+      color: var(--cream-70);
+      transition: transform 0.35s var(--ease);
+      text-align: right;
+    }
+    .srow.is-active .srow__plus { transform: rotate(45deg); }
+
+    .srow__panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.4s var(--ease);
+    }
+    .srow.is-active .srow__panel { grid-template-rows: 1fr; }
+    .srow__inner { overflow: hidden; }
+    .srow__body {
+      padding: 0 0 32px 124px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      max-width: 680px;
+    }
+    @media (max-width: 639px) { .srow__body { padding: 0 0 24px 0; } }
+    .srow__desc {
+      font-size: 16px;
+      color: var(--cream-70);
+      line-height: 1.55;
+    }
+
+    /* 5. Results */
+    .results__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 56px;
+    }
+    .results__intro {
+      max-width: 440px;
+      font-size: 17px;
+      color: var(--cream-70);
+    }
+    .results__grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--hair);
+      border-left: 1px solid var(--hair);
+    }
+    @media (max-width: 1023px) { .results__grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 639px) { .results__grid { grid-template-columns: 1fr; } }
+
+    .bcard {
+      padding: 32px 26px;
+      border-right: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      background: var(--glass);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .bcard h3 {
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .bcard p {
+      font-size: 14px;
+      color: var(--cream-70);
+      line-height: 1.5;
+    }
+
+    /* 6. Process */
+    .process__list {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid var(--hair);
+      border-left: 1px solid var(--hair);
+      margin-top: 48px;
+    }
+    @media (max-width: 1023px) { .process__list { grid-template-columns: 1fr; } }
+    .pstep {
+      padding: 28px 22px;
+      border-right: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pstep h3 {
+      font-size: 19px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .pstep p {
+      font-size: 14px;
+      color: var(--cream-70);
+      line-height: 1.55;
+    }
+
+    /* 7. Build */
+    .build__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+      margin-top: 48px;
+    }
+    @media (max-width: 960px) { .build__grid { grid-template-columns: 1fr; } }
+    .build__diagram {
+      position: relative;
+      border: 1px solid var(--hair);
+      background: var(--bg-2);
+      background-image: radial-gradient(rgba(242, 227, 224, 0.16) 1px, transparent 1px);
+      background-size: 12px 12px;
+      padding: 28px;
+    }
+
+    /* 8. CTA Closer */
+    .cta-sec {
+      position: relative;
+      padding: 150px 0;
+      text-align: center;
+      overflow: hidden;
+      border-bottom: 1px solid var(--hair);
+    }
+    .cta__glow {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 640px; height: 420px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(180, 56, 30, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta__axis-h {
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 1px;
+      background: var(--hair);
+      pointer-events: none;
+    }
+    .cta__axis-v {
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 1px;
+      background: var(--hair);
+      pointer-events: none;
+    }
+    .cta-sec__inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* 9. Footer */
+    .foot {
+      padding: 84px 0 40px;
+      background: var(--bg);
+    }
+    .foot__top {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 48px;
+      padding-bottom: 56px;
+    }
+    @media (max-width: 820px) { .foot__top { grid-template-columns: 1fr; gap: 36px; } }
+    .foot__blurb {
+      margin: 18px 0 26px;
+      max-width: 340px;
+      font-size: 14px;
+      color: var(--cream-70);
+    }
+    .foot__col-title {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cream-60);
+      margin-bottom: 16px;
+    }
+    .foot__list { display: flex; flex-direction: column; gap: 10px; }
+    .foot__list a { font-size: 15px; color: var(--cream-70); }
+    .foot__list a:hover { color: var(--cream); }
+
+    .foot__bottom {
+      padding-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--cream-60);
+    }
+    .foot__legal { display: flex; flex-wrap: wrap; gap: 14px; }
+    .foot__legal a:hover { color: var(--cream); }
+
+    /* Reduced motion fallback */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .split-line > span, .pcard__copy, .hero__contact, .pd-draw, .pd-frame {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        filter: none !important;
+        stroke-dashoffset: 0 !important;
+      }
+      .stage__bg { transform: none !important; }
+      .cursor { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cursor" aria-hidden="true"><div class="cursor__dot"></div></div>
+  <div class="rails" aria-hidden="true"><div class="rails__inner"></div></div>
+
+  <!-- 1. Fixed Header -->
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="#hero" class="brand" aria-label="BusyBox Home">
+        <svg width="31" height="31" viewBox="0 0 31 31" fill="none" aria-hidden="true">
+          <polygon points="15.5,2 28,9.2 28,21.8 15.5,29 3,21.8 3,9.2" stroke="#F2E3E0" stroke-width="1.3" />
+          <polyline points="3,9.2 15.5,16.4 28,9.2" stroke="#F2E3E0" stroke-width="1.2" />
+          <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" stroke-width="1.2" />
+        </svg>
+        <span>BusyBox<sup>®</sup></span>
+      </a>
+
+      <nav class="nav" aria-label="Primary Navigation">
+        <a href="#hero" class="nav__link is-active" aria-current="page">Home*,</a>
+        <a href="#solutions" class="nav__link">Solutions*,</a>
+        <a href="#process" class="nav__link">Process*,</a>
+        <a href="#build" class="nav__link">Work*,</a>
+      </nav>
+
+      <a href="#cta" class="button header-cta">
+        <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+        <span class="button__star">*</span>
+        <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+
+      <button class="burger" id="burgerBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div>
+      <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Navigation</span></div>
+      <div class="mobile-menu__links">
+        <a href="#hero" class="mobile-menu__link is-active" aria-current="page">Home*,</a>
+        <a href="#solutions" class="mobile-menu__link">Solutions*,</a>
+        <a href="#process" class="mobile-menu__link">Process*,</a>
+        <a href="#build" class="mobile-menu__link">Work*,</a>
+      </div>
+    </div>
+    <div>
+      <a href="#cta" class="button button--solid">
+        <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+        <span class="button__star">*</span>
+        <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- 2. Hero -->
+    <section class="hero" id="hero">
+      <div class="stage" aria-hidden="true">
+        <div class="stage__bg" id="parallaxStage"></div>
+        <canvas id="hero-glow-canvas"></canvas>
+        <div class="stage__grain"></div>
+        <div class="stage__fog"></div>
+      </div>
+
+      <div class="hero__axis-h" aria-hidden="true"></div>
+      <div class="hero__axis-v" aria-hidden="true"></div>
+
+      <div class="cube-stage" id="cubeStage" aria-hidden="true">
+        <div class="cube-plate"></div>
+        <div class="c3" id="heroCube">
+          <div class="c3__face c3__face--front">
+            <svg width="42" height="42" viewBox="0 0 31 31" fill="none">
+              <polygon points="15.5,3 26,9 26,22 15.5,28 5,22 5,9" stroke="#F2E3E0" stroke-width="1.2" />
+              <circle cx="15.5" cy="15.5" r="2.2" fill="#F2E3E0" />
+            </svg>
+          </div>
+          <div class="c3__face c3__face--back"></div>
+          <div class="c3__face c3__face--right"></div>
+          <div class="c3__face c3__face--left"></div>
+          <div class="c3__face c3__face--top"></div>
+          <div class="c3__face c3__face--bottom"></div>
+        </div>
+      </div>
+
+      <div class="wrap hero__content">
+        <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Less Admin, More Closing</span></div>
+        <h1 class="hero__h1 is-revealed">
+          <span class="split-line"><span>Sales Automations</span></span>
+          <span class="split-line split-line--b"><span>for busy law firms</span></span>
+        </h1>
+        <p class="hero__lead">
+          Law firms are converting more clients and reducing administrative workload with automations and systems integrations.
+        </p>
+      </div>
+
+      <div class="wrap hero__bottom">
+        <a href="mailto:hello@busybox.io" class="hero__contact" id="heroContact">
+          <span aria-hidden="true">﹂</span>
+          <span>hello@busybox.io</span>
+        </a>
+        <a href="#cta" class="button">
+          <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+          <span class="button__star">*</span>
+          <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. Problem -->
+    <section class="sec" id="problem">
+      <div class="wrap">
+        <div class="sec__head reveal-target">
+          <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>The Problem</span></div>
+          <h2 class="h2">
+            <span class="split-line"><span>The gap between an enquiry</span></span>
+            <span class="split-line split-line--b"><span>and a signed client</span></span>
+          </h2>
+        </div>
+
+        <hr class="hairline" />
+
+        <div class="problem__cards">
+          <!-- Card 01 -->
+          <article class="pcard reveal-target">
+            <i class="corner corner--tl" aria-hidden="true"></i>
+            <i class="corner corner--tr" aria-hidden="true"></i>
+            <i class="corner corner--bl" aria-hidden="true"></i>
+            <i class="corner corner--br" aria-hidden="true"></i>
+            <div class="pcard__copy">
+              <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>01</span></div>
+              <h3 class="pcard__title">Same input, three systems</h3>
+              <div class="pcard__rule"></div>
+              <p class="pcard__desc">None of your software talks to each other so someone's re-entering the same details, three times over.</p>
+            </div>
+            <div class="pcard__diagram" aria-hidden="true">
+              <svg class="pd-svg" viewBox="0 0 460 200" fill="none">
+                <g class="pd-frame">
+                  <rect x="16" y="34" width="132" height="132" stroke="#F2E3E0" stroke-opacity="0.45" stroke-dasharray="4 4" />
+                  <text x="28" y="54" fill="#F2E3E0" fill-opacity="0.65" font-size="9" letter-spacing="1.2">INTAKE FORM</text>
+                  <rect x="28" y="68" width="108" height="18" stroke="#F2E3E0" stroke-opacity="0.35" />
+                  <text x="34" y="80" fill="#F2E3E0" font-size="8">First &amp; last Name</text>
+                  <rect x="28" y="96" width="108" height="18" stroke="#F2E3E0" stroke-opacity="0.35" />
+                  <text x="34" y="108" fill="#F2E3E0" font-size="8">Email</text>
+                  <rect x="28" y="124" width="108" height="18" stroke="#F2E3E0" stroke-opacity="0.35" />
+                  <text x="34" y="136" fill="#F2E3E0" font-size="8">Phone</text>
+                </g>
+
+                <path id="p1-a" class="pd-draw" style="--len:210" d="M148 77 C210 77 215 44 290 44" stroke="#F2E3E0" stroke-width="1.3" stroke-dasharray="1 5" />
+                <path id="p1-b" class="pd-draw" style="--len:160" d="M148 100 L290 100" stroke="#F2E3E0" stroke-width="1.3" stroke-dasharray="1 5" />
+                <path id="p1-c" class="pd-draw" style="--len:210" d="M148 123 C210 123 215 156 290 156" stroke="#F2E3E0" stroke-width="1.3" stroke-dasharray="1 5" />
+
+                <circle r="3" fill="#ff4d3d" class="runner">
+                  <animateMotion dur="2.8s" repeatCount="indefinite" path="M148 100 L290 100" />
+                </circle>
+
+                <rect x="200" y="90" width="58" height="20" fill="#1a0805" stroke="#ff4d3d" stroke-width="1" />
+                <text x="229" y="103" text-anchor="middle" fill="#ff4d3d" font-size="8.5" font-weight="600">No sync</text>
+
+                <g stroke="#F2E3E0" stroke-opacity="0.6">
+                  <rect x="292" y="26" width="146" height="36" fill="#1a0805" />
+                  <text x="365" y="48" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="11">PMS</text>
+                  <rect x="292" y="82" width="146" height="36" fill="#1a0805" />
+                  <text x="365" y="104" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="11">AML</text>
+                  <rect x="292" y="138" width="146" height="36" fill="#1a0805" />
+                  <text x="365" y="160" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="11">CRM</text>
+                </g>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Card 02 (flipped) -->
+          <article class="pcard pcard--flip reveal-target">
+            <i class="corner corner--tl" aria-hidden="true"></i>
+            <i class="corner corner--tr" aria-hidden="true"></i>
+            <i class="corner corner--bl" aria-hidden="true"></i>
+            <i class="corner corner--br" aria-hidden="true"></i>
+            <div class="pcard__copy">
+              <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>02</span></div>
+              <h3 class="pcard__title">AI feels too risky to touch</h3>
+              <div class="pcard__rule"></div>
+              <p class="pcard__desc">Compliance and sensitive data make it unclear where AI is even safe to use in a law firm.</p>
+            </div>
+            <div class="pcard__diagram" aria-hidden="true">
+              <svg class="pd-svg" viewBox="0 0 460 200" fill="none">
+                <g class="pd-frame">
+                  <rect x="24" y="64" width="124" height="72" stroke="#F2E3E0" stroke-opacity="0.65" fill="#1a0805" />
+                  <text x="86" y="104" text-anchor="middle" fill="#F2E3E0" font-size="12">Law Firm</text>
+                </g>
+
+                <path class="pd-draw" style="--len:180" d="M148 100 L312 100" stroke="#F2E3E0" stroke-width="1.4" stroke-dasharray="1 5" />
+                <circle r="3.2" fill="#F2E3E0" class="runner">
+                  <animateMotion dur="2.6s" repeatCount="indefinite" path="M148 100 L312 100" />
+                </circle>
+
+                <rect x="180" y="88" width="100" height="24" fill="#1a0805" stroke="#ff4d3d" stroke-dasharray="3 3" />
+                <text x="230" y="103" text-anchor="middle" fill="#ff4d3d" font-size="9" font-weight="600">Sensitive data</text>
+
+                <g class="pd-frame">
+                  <rect x="312" y="64" width="124" height="72" stroke="#F2E3E0" stroke-opacity="0.65" stroke-dasharray="4 4" fill="#1a0805" />
+                  <text x="374" y="104" text-anchor="middle" fill="#F2E3E0" font-size="12">AI Model</text>
+                </g>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Card 03 -->
+          <article class="pcard reveal-target">
+            <i class="corner corner--tl" aria-hidden="true"></i>
+            <i class="corner corner--tr" aria-hidden="true"></i>
+            <i class="corner corner--bl" aria-hidden="true"></i>
+            <i class="corner corner--br" aria-hidden="true"></i>
+            <div class="pcard__copy">
+              <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>03</span></div>
+              <h3 class="pcard__title">Paying for enquiries that don't convert</h3>
+              <div class="pcard__rule"></div>
+              <p class="pcard__desc">Marketing gets people to call, but without a process behind it, most of that spend never becomes a matter.</p>
+            </div>
+            <div class="pcard__diagram" aria-hidden="true">
+              <svg class="pd-svg" viewBox="0 0 460 200" fill="none">
+                <rect x="18" y="76" width="84" height="48" stroke="#F2E3E0" stroke-opacity="0.65" fill="#1a0805" />
+                <text x="60" y="104" text-anchor="middle" fill="#F2E3E0" font-size="11">Client</text>
+
+                <path class="pd-draw" style="--len:256" d="M102 100 L358 100" stroke="#F2E3E0" stroke-width="1.3" />
+                <circle r="3" fill="#ff4d3d" class="runner">
+                  <animateMotion dur="3.2s" repeatCount="indefinite" path="M102 100 L358 100" />
+                </circle>
+
+                <g class="pd-frame">
+                  <rect x="122" y="42" width="68" height="22" fill="#1a0805" stroke="#ff4d3d" />
+                  <text x="156" y="56" text-anchor="middle" fill="#ff4d3d" font-size="8.5" font-weight="600">Too slow</text>
+
+                  <rect x="196" y="136" width="82" height="22" fill="#1a0805" stroke="#ff4d3d" />
+                  <text x="237" y="150" text-anchor="middle" fill="#ff4d3d" font-size="8.5" font-weight="600">No follow up</text>
+
+                  <rect x="282" y="42" width="66" height="22" fill="#1a0805" stroke="#ff4d3d" />
+                  <text x="315" y="56" text-anchor="middle" fill="#ff4d3d" font-size="8.5" font-weight="600">No reply</text>
+                </g>
+
+                <rect x="358" y="76" width="84" height="48" stroke="#F2E3E0" stroke-opacity="0.65" fill="#1a0805" />
+                <text x="400" y="104" text-anchor="middle" fill="#F2E3E0" font-size="11">Law Firm</text>
+              </svg>
+            </div>
+          </article>
+        </div>
+
+        <div class="problem__footer">
+          <p class="problem__footer-text">Sounds familiar? We can fix it.</p>
+          <a href="#cta" class="button">
+            <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+            <span class="button__star">*</span>
+            <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Solutions -->
+    <section class="sec" id="solutions">
+      <div class="wrap">
+        <div class="sec__head reveal-target">
+          <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Solutions</span></div>
+          <h2 class="h2">
+            <span class="split-line"><span>One system.</span></span>
+            <span class="split-line split-line--b"><span>Doing the selling for you.</span></span>
+          </h2>
+        </div>
+
+        <div class="integrations-strip" aria-label="Supported integrations">
+          <span>CRM</span><span>Document management</span><span>E-signature</span><span>Billing &amp; invoicing</span>
+          <span>Messaging &amp; comms</span><span>Email &amp; calendar</span><span>Practice management</span><span>Client intake forms</span>
+        </div>
+
+        <div class="accordion" data-accordion="solutions">
+          <div class="srow is-active">
+            <button class="srow__btn" aria-expanded="true">
+              <span class="srow__num">01</span>
+              <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                <circle cx="13.5" cy="13.5" r="9.5" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M9.5 13.5L12.3 16.3L17.8 10.8" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="srow__title">Set up right</span>
+              <span class="srow__plus" aria-hidden="true">+</span>
+            </button>
+            <div class="srow__panel">
+              <div class="srow__inner">
+                <div class="srow__body">
+                  <p class="srow__desc">We review and optimise the software you already pay for so pipelines, fields, and permissions match how your fee earners actually work.</p>
+                  <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="srow">
+            <button class="srow__btn" aria-expanded="false">
+              <span class="srow__num">02</span>
+              <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                <rect x="4" y="4" width="8" height="8" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="15" y="15" width="8" height="8" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M12 8H19V15" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="srow__title">One system, not three</span>
+              <span class="srow__plus" aria-hidden="true">+</span>
+            </button>
+            <div class="srow__panel">
+              <div class="srow__inner">
+                <div class="srow__body">
+                  <p class="srow__desc">We integrate your intake forms, CRM, AML checks, and practice management software so client details flow cleanly without manual re-keying.</p>
+                  <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="srow">
+            <button class="srow__btn" aria-expanded="false">
+              <span class="srow__num">03</span>
+              <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                <path d="M13.5 3L22 7V13.5C22 18.8 18.3 22.8 13.5 24C8.7 22.8 5 18.8 5 13.5V7L13.5 3Z" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="srow__title">AI, under control</span>
+              <span class="srow__plus" aria-hidden="true">+</span>
+            </button>
+            <div class="srow__panel">
+              <div class="srow__inner">
+                <div class="srow__body">
+                  <p class="srow__desc">We deploy compliant AI triage and drafting inside strict firm-controlled boundaries so sensitive client data never leaves approved environments.</p>
+                  <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="srow">
+            <button class="srow__btn" aria-expanded="false">
+              <span class="srow__num">04</span>
+              <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                <path d="M4 13.5H23M17 7.5L23 13.5L17 19.5" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="srow__title">Enquiries that move</span>
+              <span class="srow__plus" aria-hidden="true">+</span>
+            </button>
+            <div class="srow__panel">
+              <div class="srow__inner">
+                <div class="srow__body">
+                  <p class="srow__desc">We automate the entire enquiry lifecycle—instant acknowledgement, qualification, booking links, and matter handoff—so prospects never go cold.</p>
+                  <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="srow">
+            <button class="srow__btn" aria-expanded="false">
+              <span class="srow__num">05</span>
+              <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+                <path d="M5 19L11 13L15 17L22 8" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="srow__title">Sales, on autopilot</span>
+              <span class="srow__plus" aria-hidden="true">+</span>
+            </button>
+            <div class="srow__panel">
+              <div class="srow__inner">
+                <div class="srow__body">
+                  <p class="srow__desc">We automate follow-up emails, SMS reminders, engagement letter dispatches, and document requests until the retainer is signed.</p>
+                  <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Results -->
+    <section class="sec" id="results">
+      <div class="wrap">
+        <div class="results__top reveal-target">
+          <div>
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Results</span></div>
+            <h2 class="h2" style="margin-top:16px">
+              <span class="split-line"><span>What you actually</span></span>
+              <span class="split-line split-line--b"><span>get back</span></span>
+            </h2>
+          </div>
+          <div>
+            <p class="results__intro">Time, revenue, and a firm that runs the same way every time.</p>
+            <div style="margin-top:20px">
+              <a href="#cta" class="button"><span class="button__label"><span>Book a call</span><span>Book a call</span></span><span class="button__star">*</span><svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            </div>
+          </div>
+        </div>
+
+        <div class="results__grid">
+          <article class="bcard">
+            <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><circle cx="13.5" cy="13.5" r="9.5" stroke="#F2E3E0" stroke-width="1.6"/><path d="M13.5 8V13.5L17 16" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <h3>More time, less busywork</h3>
+            <p>Fee earners stop copying data between inboxes, forms, and case files.</p>
+          </article>
+          <article class="bcard">
+            <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><path d="M4 20L10 14L15 17L23 7" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h3>Fewer delays, more revenue</h3>
+            <p>Enquiries receive immediate responses and structured follow-ups that close matters.</p>
+          </article>
+          <article class="bcard">
+            <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><rect x="5" y="5" width="17" height="17" stroke="#F2E3E0" stroke-width="1.6"/><path d="M9 11H18M9 15H15" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <h3>Nothing lives in someone's head</h3>
+            <p>Every stage, check, and handover is documented and executed in your systems.</p>
+          </article>
+          <article class="bcard">
+            <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><polygon points="13.5,3 23,8.5 23,18.5 13.5,24 4,18.5 4,8.5" stroke="#F2E3E0" stroke-width="1.6"/></svg>
+            <h3>Consistency that scales</h3>
+            <p>Handle twice the enquiry volume without adding administrative headcount.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Process -->
+    <section class="sec" id="process">
+      <div class="wrap">
+        <div class="sec__head reveal-target">
+          <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Process</span></div>
+          <h2 class="h2">
+            <span class="split-line"><span>From call to</span></span>
+            <span class="split-line split-line--b"><span>running system</span></span>
+          </h2>
+        </div>
+
+        <ol class="process__list">
+          <li class="pstep">
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>01</span></div>
+            <h3>Discovery Call</h3>
+            <p>We map your current enquiry flow, software stack, and where prospects drop off.</p>
+          </li>
+          <li class="pstep">
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>02</span></div>
+            <h3>The Priority</h3>
+            <p>We isolate the highest-leverage bottlenecks and agree a clear build scope.</p>
+          </li>
+          <li class="pstep">
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>03</span></div>
+            <h3>The Build</h3>
+            <p>We wire your CRM, intake, documents, and compliant AI workflows inside your accounts.</p>
+          </li>
+          <li class="pstep">
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>04</span></div>
+            <h3>The Handover</h3>
+            <p>We test live scenarios with your team and hand over full documentation and control.</p>
+          </li>
+          <li class="pstep">
+            <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>05</span></div>
+            <h3>The Result</h3>
+            <p>Faster response times, cleaner matter openings, and measurable conversion lift.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 7. Build -->
+    <section class="sec" id="build">
+      <div class="wrap">
+        <div class="sec__head reveal-target">
+          <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Architecture</span></div>
+          <h2 class="h2">
+            <span class="split-line"><span>What we</span></span>
+            <span class="split-line split-line--b"><span>actually build</span></span>
+          </h2>
+        </div>
+
+        <div class="build__grid">
+          <div class="accordion" data-accordion="build">
+            <div class="srow is-active">
+              <button class="srow__btn" aria-expanded="true">
+                <span class="srow__num">01</span>
+                <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><polygon points="13.5,4 22,9 22,18 13.5,23 5,18 5,9" stroke="#F2E3E0" stroke-width="1.6"/></svg>
+                <span class="srow__title">Built around you</span>
+                <span class="srow__plus" aria-hidden="true">+</span>
+              </button>
+              <div class="srow__panel"><div class="srow__inner"><div class="srow__body"><p class="srow__desc">Every workflow is tailored to your practice areas, fee structure, and compliance rules—never a generic template.</p></div></div></div>
+            </div>
+            <div class="srow">
+              <button class="srow__btn" aria-expanded="false">
+                <span class="srow__num">02</span>
+                <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><rect x="4" y="6" width="19" height="15" stroke="#F2E3E0" stroke-width="1.6"/><path d="M4 11H23" stroke="#F2E3E0" stroke-width="1.6"/></svg>
+                <span class="srow__title">Your CRM, actually working</span>
+                <span class="srow__plus" aria-hidden="true">+</span>
+              </button>
+              <div class="srow__panel"><div class="srow__inner"><div class="srow__body"><p class="srow__desc">Pipeline stages, conflict checks, and matter creation stay automatically synced with your inbox and calendar.</p></div></div></div>
+            </div>
+            <div class="srow">
+              <button class="srow__btn" aria-expanded="false">
+                <span class="srow__num">03</span>
+                <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><path d="M5 14L11 20L22 7" stroke="#F2E3E0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="srow__title">Sales that converts</span>
+                <span class="srow__plus" aria-hidden="true">+</span>
+              </button>
+              <div class="srow__panel"><div class="srow__inner"><div class="srow__body"><p class="srow__desc">Automated engagement letters, e-signatures, and deposit links turn qualified enquiries into signed instructions.</p></div></div></div>
+            </div>
+            <div class="srow">
+              <button class="srow__btn" aria-expanded="false">
+                <span class="srow__num">04</span>
+                <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true"><rect x="6" y="12" width="15" height="10" stroke="#F2E3E0" stroke-width="1.6"/><path d="M9 12V9C9 6.5 11 5 13.5 5C16 5 18 6.5 18 9V12" stroke="#F2E3E0" stroke-width="1.6"/></svg>
+                <span class="srow__title">Yours, forever</span>
+                <span class="srow__plus" aria-hidden="true">+</span>
+              </button>
+              <div class="srow__panel"><div class="srow__inner"><div class="srow__body"><p class="srow__desc">Everything runs inside your own firm accounts with zero lock-in and complete ownership of your automations.</p></div></div></div>
+            </div>
+          </div>
+
+          <!-- Isometric "Your accounts" Diagram -->
+          <div class="build__diagram" aria-hidden="true">
+            <svg viewBox="0 0 480 340" width="100%" fill="none">
+              <rect x="16" y="16" width="448" height="308" stroke="#F2E3E0" stroke-opacity="0.35" stroke-dasharray="4 4" />
+              <text x="30" y="38" fill="#F2E3E0" fill-opacity="0.7" font-size="10" letter-spacing="1.4">YOUR ACCOUNTS</text>
+
+              <!-- Isometric nodes -->
+              <g stroke="#F2E3E0" stroke-width="1.2">
+                <!-- Enquiries -->
+                <polygon points="90,80 140,104 90,128 40,104" fill="#1a0805" />
+                <text x="90" y="146" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10">Enquiries</text>
+
+                <!-- Email -->
+                <polygon points="240,60 290,84 240,108 190,84" fill="#1a0805" />
+                <text x="240" y="126" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10">Email</text>
+
+                <!-- Calendar -->
+                <polygon points="390,80 440,104 390,128 340,104" fill="#1a0805" />
+                <text x="390" y="146" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10">Calendar</text>
+
+                <!-- Documents -->
+                <polygon points="140,200 190,224 140,248 90,224" fill="#1a0805" />
+                <text x="140" y="266" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10">Documents</text>
+
+                <!-- Billing -->
+                <polygon points="265,200 315,224 265,248 215,224" fill="#1a0805" />
+                <text x="265" y="266" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10">Billing</text>
+
+                <!-- Signed -->
+                <polygon points="390,200 440,224 390,248 340,224" fill="#F2E3E0" fill-opacity="0.14" />
+                <text x="390" y="266" text-anchor="middle" fill="#F2E3E0" stroke="none" font-size="10" font-weight="600">Signed</text>
+              </g>
+
+              <path d="M140 104 L190 84 M290 84 L340 104 M90 128 L140 200 M190 224 L215 224 M315 224 L340 224" stroke="#F2E3E0" stroke-opacity="0.45" stroke-dasharray="1 5" stroke-width="1.3" />
+              <circle r="3" fill="#F2E3E0">
+                <animateMotion dur="3.4s" repeatCount="indefinite" path="M140 200 L190 224 L215 224 L340 224" />
+              </circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. CTA -->
+    <section class="cta-sec" id="cta">
+      <div class="cta__glow" aria-hidden="true"></div>
+      <div class="cta__axis-h" aria-hidden="true"></div>
+      <div class="cta__axis-v" aria-hidden="true"></div>
+
+      <div class="wrap cta-sec__inner reveal-target">
+        <div class="tag"><span class="tag__dot"></span><span class="tag__rule"></span><span>Get Started</span></div>
+        <h2 class="h2">
+          <span class="split-line"><span>Stop giving enquiries away</span></span>
+          <span class="split-line split-line--b"><span>to competing law firms</span></span>
+        </h2>
+        <a href="mailto:hello@busybox.io?subject=Book%20a%20call" class="button button--solid">
+          <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+          <span class="button__star">*</span>
+          <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 9. Footer -->
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__top">
+        <div>
+          <a href="#hero" class="brand">
+            <svg width="28" height="28" viewBox="0 0 31 31" fill="none" aria-hidden="true">
+              <polygon points="15.5,2 28,9.2 28,21.8 15.5,29 3,21.8 3,9.2" stroke="#F2E3E0" stroke-width="1.3" />
+              <polyline points="3,9.2 15.5,16.4 28,9.2" stroke="#F2E3E0" stroke-width="1.2" />
+              <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" stroke-width="1.2" />
+            </svg>
+            <span>BusyBox<sup>®</sup></span>
+          </a>
+          <p class="foot__blurb">Sales automations and systems integrations for busy law firms.</p>
+          <a href="#cta" class="button">
+            <span class="button__label"><span>Book a call</span><span>Book a call</span></span>
+            <span class="button__star">*</span>
+            <svg class="button__arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+
+        <div>
+          <div class="foot__col-title">Navigation</div>
+          <ul class="foot__list">
+            <li><a href="#hero">Home*,</a></li>
+            <li><a href="#solutions">Solutions*,</a></li>
+            <li><a href="#process">Process*,</a></li>
+            <li><a href="#build">Work*,</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="foot__col-title">Social</div>
+          <ul class="foot__list">
+            <li><a href="https://linkedin.com" target="_blank" rel="noreferrer">Linkedin*,</a></li>
+            <li><a href="https://clutch.co" target="_blank" rel="noreferrer">Clutch*,</a></li>
+            <li><a href="https://x.com" target="_blank" rel="noreferrer">X*,</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <hr class="hairline" />
+
+      <div class="foot__bottom">
+        <span>Copyright © 2026 BusyBox. All rights reserved.</span>
+        <a href="mailto:hello@busybox.io">hello@busybox.io</a>
+        <div class="foot__legal">
+          <a href="#hero">Terms of Use</a>
+          <span aria-hidden="true">|</span>
+          <a href="#hero">Privacy Policy</a>
+          <span aria-hidden="true">|</span>
+          <a href="#hero">Cookie Policy</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Hero contact blur-in
+      const heroContact = document.getElementById("heroContact");
+      if (heroContact) {
+        requestAnimationFrame(() => heroContact.classList.add("is-in"));
+      }
+
+      // Mobile Burger Menu
+      const burgerBtn = document.getElementById("burgerBtn");
+      const mobileMenu = document.getElementById("mobileMenu");
+      if (burgerBtn && mobileMenu) {
+        const toggleMenu = (open) => {
+          burgerBtn.setAttribute("aria-expanded", String(open));
+          mobileMenu.setAttribute("aria-hidden", String(!open));
+          mobileMenu.classList.toggle("is-open", open);
+          document.body.style.overflow = open ? "hidden" : "";
+        };
+        burgerBtn.addEventListener("click", () => {
+          const isOpen = burgerBtn.getAttribute("aria-expanded") === "true";
+          toggleMenu(!isOpen);
+        });
+        mobileMenu.querySelectorAll("a").forEach((link) => {
+          link.addEventListener("click", () => toggleMenu(false));
+        });
+      }
+
+      // Single-open Accordions
+      document.querySelectorAll("[data-accordion]").forEach((acc) => {
+        const rows = acc.querySelectorAll(".srow");
+        rows.forEach((row) => {
+          const btn = row.querySelector(".srow__btn");
+          if (!btn) return;
+          btn.addEventListener("click", () => {
+            const wasActive = row.classList.contains("is-active");
+            rows.forEach((r) => {
+              r.classList.remove("is-active");
+              const b = r.querySelector(".srow__btn");
+              if (b) b.setAttribute("aria-expanded", "false");
+            });
+            if (!wasActive) {
+              row.classList.add("is-active");
+              btn.setAttribute("aria-expanded", "true");
+            }
+          });
+        });
+      });
+
+      // Reveal on Scroll
+      const revealEls = document.querySelectorAll(".reveal-target");
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        revealEls.forEach((el) => el.classList.add("is-revealed"));
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-revealed");
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.16 }
+        );
+        revealEls.forEach((el) => io.observe(el));
+      }
+
+      // Custom Desktop Cursor
+      const cursor = document.querySelector(".cursor");
+      if (!reducedMotion && cursor && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        document.documentElement.classList.add("has-cursor");
+        window.addEventListener("mousemove", (e) => {
+          cursor.classList.add("is-active");
+          cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+        });
+        document.querySelectorAll("a, button").forEach((el) => {
+          el.addEventListener("mouseenter", () => cursor.classList.add("is-hover"));
+          el.addEventListener("mouseleave", () => cursor.classList.remove("is-hover"));
+        });
+      }
+
+      if (reducedMotion) return;
+
+      // Hero Mouse Parallax (1.05 scale)
+      const stage = document.getElementById("parallaxStage");
+      if (stage) {
+        window.addEventListener("mousemove", (e) => {
+          const x = (e.clientX / window.innerWidth - 0.5) * -18;
+          const y = (e.clientY / window.innerHeight - 0.5) * -14;
+          stage.style.transform = `scale(1.05) translate3d(${x}px, ${y}px, 0)`;
+        });
+      }
+
+      // Hero Canvas Ambient Glow
+      const canvas = document.getElementById("hero-glow-canvas");
+      if (canvas && canvas.getContext) {
+        const ctx = canvas.getContext("2d");
+        let w = 0, h = 0, t = 0;
+        const resize = () => {
+          w = canvas.width = canvas.offsetWidth;
+          h = canvas.height = canvas.offsetHeight;
+        };
+        resize();
+        window.addEventListener("resize", resize);
+        const draw = () => {
+          t += 0.008;
+          ctx.clearRect(0, 0, w, h);
+          const cx = w * (0.52 + Math.sin(t) * 0.05);
+          const cy = h * (0.48 + Math.cos(t * 0.8) * 0.04);
+          const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.45);
+          grad.addColorStop(0, "rgba(210, 74, 42, 0.22)");
+          grad.addColorStop(0.5, "rgba(110, 26, 14, 0.08)");
+          grad.addColorStop(1, "rgba(12, 3, 2, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+          requestAnimationFrame(draw);
+        };
+        draw();
+      }
+
+      // Hero 3D Cube Scroll + Gentle Spin
+      const cube = document.getElementById("heroCube");
+      const cubeStage = document.getElementById("cubeStage");
+      if (cube && cubeStage) {
+        let baseAngle = 24;
+        const updateCube = () => {
+          baseAngle += 0.18;
+          const scrollY = window.scrollY || 0;
+          const ry = baseAngle + scrollY * 0.15;
+          const rx = -16 + Math.min(24, scrollY * 0.04);
+          cube.style.setProperty("--ry", `${ry}deg`);
+          cube.style.setProperty("--rx", `${rx}deg`);
+          cubeStage.style.transform = `translate(-50%, calc(-50% + ${Math.min(90, scrollY * 0.18)}px))`;
+          requestAnimationFrame(updateCube);
+        };
+        updateCube();
+      }
+    })();
+  </script>
+</body>
+</html>
