@@ -115,5 +115,7 @@ class DisputeRead(BaseModel):
     updated_at: datetime
     customer_name: Optional[str] = None
     product_name: Optional[str] = None
+    event_id: Optional[str] = None
+    event_status: Optional[str] = None
 
     model_config = {"from_attributes": True}

@@ -12,9 +12,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_arbitration_pipeline
+from app.config import get_settings
 from app.db.models import DisputeCase, GatewayConnector, OrderRecord
 from app.db.session import get_db
+from app.messaging.producer import get_kafka_producer
 from app.schemas.dispute import DisputeRead
+from app.schemas.events import DisputeEventEnvelope
 from app.security.crypto import EnvelopeCryptoService
 from app.security.webhook_auth import compute_webhook_signature, verify_webhook_signature
 from app.services.evidence_collector import classify_reason_category
@@ -112,8 +115,8 @@ def trigger_demo_seed(db: Session = Depends(get_db)):
 
 
 @router.post("/dispute", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
-def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = Depends(get_db)):
-    """Simulate a signed payment-gateway chargeback webhook (auto-seeding order telemetry if requested) and run LangGraph."""
+async def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = Depends(get_db)):
+    """Simulate a signed payment-gateway chargeback webhook, emit `disputes.opened` when Kafka is enabled, or run directly."""
     order_id = payload.order_id or f"ORD-SIM-{uuid.uuid4().hex[:6].upper()}"
     order = db.query(OrderRecord).filter(OrderRecord.order_id == order_id).first()
     if order is None:
@@ -166,7 +169,37 @@ def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = D
     db.add(dispute)
     db.commit()
 
-    run_arbitration_pipeline(db, dispute_id)
+    settings = get_settings()
+    producer = get_kafka_producer()
+    event = DisputeEventEnvelope(
+        event_type="disputes.opened",
+        order_id=order.order_id,
+        dispute_id=dispute_id,
+        partition_key=order.order_id,
+        payload={
+            "dispute_id": dispute_id,
+            "order_id": order.order_id,
+            "gateway_name": payload.gateway_provider,
+            "reason_code": payload.reason_code,
+            "claimed_amount": amount,
+            "currency": payload.currency,
+            "buyer_claim_notes": payload.buyer_claim,
+        },
+    )
+
+    event_status = "direct_execution"
+    if settings.KAFKA_ENABLED:
+        pub_result = await producer.publish_event(settings.KAFKA_TOPIC_DISPUTES_OPENED, event)
+        if pub_result.get("published"):
+            dispute.status = "queued_kafka"
+            db.commit()
+            event_status = "published_to_kafka"
+        else:
+            run_arbitration_pipeline(db, dispute_id)
+            event_status = f"direct_fallback:{pub_result.get('status')}"
+    else:
+        run_arbitration_pipeline(db, dispute_id)
+
     db.refresh(dispute)
 
     return DisputeRead(
@@ -192,4 +225,6 @@ def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = D
         updated_at=dispute.updated_at,
         customer_name=order.customer_name,
         product_name=order.product_name,
+        event_id=event.event_id,
+        event_status=event_status,
     )

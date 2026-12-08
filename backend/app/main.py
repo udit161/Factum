@@ -11,6 +11,8 @@ from app.api import routes_disputes, routes_gateways, routes_orders, routes_simu
 from app.config import get_settings
 from app.db.models import GatewayConnector
 from app.db.session import SessionLocal, init_db
+from app.messaging.consumer import KafkaDisputeConsumer
+from app.messaging.producer import get_kafka_producer
 from app.services.seed_demo import seed_demo_data
 
 settings = get_settings()
@@ -25,7 +27,19 @@ async def lifespan(_: FastAPI):
             seed_demo_data(db, run_pipeline=True)
     finally:
         db.close()
-    yield
+
+    producer = get_kafka_producer()
+    consumer = KafkaDisputeConsumer(producer=producer)
+    if settings.KAFKA_ENABLED:
+        await producer.start()
+        await consumer.start()
+
+    try:
+        yield
+    finally:
+        if settings.KAFKA_ENABLED:
+            await consumer.stop()
+            await producer.stop()
 
 
 app = FastAPI(

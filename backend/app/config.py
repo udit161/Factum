@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./arbitrate_ai.db"
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Apache Kafka (KRaft) settings
+    KAFKA_ENABLED: bool = False
+    KAFKA_BOOTSTRAP_SERVERS: str = "localhost:9092"
+    KAFKA_CONSUMER_GROUP: str = "arbitrate-ai-arbitrator"
+    KAFKA_TOPIC_DISPUTES_OPENED: str = "disputes.opened"
+    KAFKA_TOPIC_EVIDENCE_COLLECTED: str = "evidence.collected"
+    KAFKA_TOPIC_REBUTTALS_DRAFTED: str = "rebuttals.drafted"
+    KAFKA_TOPIC_DISPUTES_DLQ: str = "disputes.dlq"
+
     ENCRYPTION_MASTER_KEY: str = "dev-only-32-byte-master-key-change-me!"
     WEBHOOK_HMAC_SECRET: str = "whsec_dev_arbitrate_ai_secret_key"
 
