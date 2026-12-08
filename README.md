@@ -1,4 +1,4 @@
-# Arbitrate AI — Merchant Chargeback & Friendly-Fraud Arbitrator
+# Factum — Merchant Chargeback & Friendly-Fraud Arbitrator
 
 Full-stack chargeback arbitration platform that helps online merchants monitor orders across connected payment gateways, detect hard-fact contradictions in disputed transactions, orchestrate investigations with **LangGraph + Gemini**, and export bank-ready **PDF + JSON Representment Packets**.
 
@@ -29,7 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-On first startup, Arbitrate AI automatically seeds 2 connected gateways, 3 monitored orders, and 3 pre-analyzed dispute cases (including `10.4_UNAUTHORIZED` and `13.1_ITEM_NOT_RECEIVED` friendly-fraud scenarios).
+On first startup, Factum automatically seeds 2 connected gateways, 3 monitored orders, and 3 pre-analyzed dispute cases (including `10.4_UNAUTHORIZED` and `13.1_ITEM_NOT_RECEIVED` friendly-fraud scenarios).
 
 ### 3. Frontend Setup
 ```bash

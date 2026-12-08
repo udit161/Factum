@@ -87,7 +87,7 @@ def _minimal_pdf_fallback(manifest: Dict[str, Any]) -> bytes:
     """Pure-Python minimal PDF 1.4 fallback when ReportLab/WeasyPrint is unavailable."""
     summary = manifest.get("dispute_summary", {})
     lines = [
-        f"ARBITRATE AI - REPRESENTMENT PACKET {manifest.get('packet_id')}",
+        f"FACTUM - REPRESENTMENT PACKET {manifest.get('packet_id')}",
         f"Dispute: {manifest.get('dispute_id')} | Order: {manifest.get('order_id')}",
         f"Gateway: {summary.get('gateway_provider')} | Reason: {summary.get('reason_code')}",
         f"Amount: {summary.get('currency')} {summary.get('claimed_amount', 0):.2f}",
@@ -175,7 +175,7 @@ def generate_representment_pdf(manifest: Dict[str, Any]) -> bytes:
     fulfillment = evidence.get("fulfillment", {})
 
     story: List[Any] = []
-    story.append(Paragraph("ARBITRATE AI — CHARGEBACK REPRESENTMENT PACKET", title_style))
+    story.append(Paragraph("FACTUM — CHARGEBACK REPRESENTMENT PACKET", title_style))
     story.append(
         Paragraph(
             f"Packet ID: <b>{escape(str(manifest['packet_id']))}</b> | Generated: {escape(str(manifest['generated_at']))} | "

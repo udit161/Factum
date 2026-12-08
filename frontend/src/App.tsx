@@ -79,7 +79,7 @@ export default function App() {
               <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" strokeWidth="1.2" />
             </svg>
             <span className="text-base font-medium tracking-[-0.02em] text-[#F2E3E0]">
-              Arbitrate AI<sup className="ml-0.5 text-[10px] opacity-70">®</sup>
+              Factum<sup className="ml-0.5 text-[10px] opacity-70">®</sup>
             </span>
           </div>
 
@@ -307,7 +307,7 @@ export default function App() {
       {/* Footer */}
       <footer className="relative z-20 mt-12 border-t border-[var(--hair)] py-8">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#F2E3E0]/55 lg:px-10">
-          <span>Arbitrate AI® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
+          <span>Factum® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
           <div className="flex gap-5">
             <button onClick={() => setTab("disputes")} className="hover:text-[#F2E3E0]">
               Disputes*,

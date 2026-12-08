@@ -31,7 +31,7 @@ def seed_demo_data(db: Session, run_pipeline: bool = True) -> Dict[str, int]:
         },
         {
             "id": "gw_mock_sim",
-            "name": "Arbitrate Mock Gateway",
+            "name": "Factum Mock Gateway",
             "provider": "mock",
             "environment": "sandbox",
             "credentials": {"merchant_id": "merch_arbitrate_001", "api_secret": "mock_sec_77441122"},
