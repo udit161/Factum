@@ -185,3 +185,50 @@ def test_simulator_end_to_end_persistence_and_packet_exports():
                 db.close()
 
     asyncio.run(_run())
+
+
+def test_kafka_serialization_partition_key_and_dlq_routing():
+    from app.messaging.consumer import KafkaDisputeConsumer
+    from app.messaging.producer import KafkaEventProducer
+    from app.schemas.events import DeadLetterEvent, DisputeEventEnvelope
+
+    class MockBrokerProducer:
+        def __init__(self) -> None:
+            self.messages = []
+
+        async def start(self) -> None:
+            pass
+
+        async def stop(self) -> None:
+            pass
+
+        async def send_and_wait(self, topic: str, key: str, value: str) -> None:
+            self.messages.append({"topic": topic, "key": key, "value": value})
+
+    async def _run():
+        mock_broker = MockBrokerProducer()
+        producer = KafkaEventProducer(producer_client=mock_broker)
+        consumer = KafkaDisputeConsumer(producer=producer)
+
+        # 1. Serialization + order_id partition key assignment
+        env = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id="ORD-90412",
+            dispute_id="DSP-E2E-KAFKA-1",
+            payload={"dispute_id": "DSP-E2E-KAFKA-1", "order_id": "ORD-90412"},
+        )
+        pub = await producer.publish_event("disputes.opened", env)
+        assert pub["published"] is True
+        assert mock_broker.messages[0]["topic"] == "disputes.opened"
+        assert mock_broker.messages[0]["key"] == "ORD-90412"
+        assert json.loads(mock_broker.messages[0]["value"])["partition_key"] == "ORD-90412"
+
+        # 2. Malformed payload -> DLQ routing
+        dlq_res = await consumer.process_message("{bad-json", source_topic="disputes.opened")
+        assert dlq_res["status"] == "dlq"
+        assert mock_broker.messages[-1]["topic"] == "disputes.dlq"
+        dlq_evt = DeadLetterEvent.model_validate_json(mock_broker.messages[-1]["value"])
+        assert dlq_evt.source_topic == "disputes.opened"
+        assert dlq_evt.raw_value == "{bad-json"
+
+    asyncio.run(_run())
