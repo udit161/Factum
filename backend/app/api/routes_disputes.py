@@ -13,6 +13,7 @@ from app.db.models import DisputeCase, OrderRecord
 from app.db.session import SessionLocal, get_db
 from app.schemas.dispute import DisputeRead, WebhookDisputePayload
 from app.security.webhook_auth import require_webhook_signature
+from app.services.arbitration_runner import execute_dispute_arbitration
 from app.services.evidence_collector import classify_reason_category
 from app.services.packet_generator import build_packet_manifest, generate_representment_pdf
 
@@ -128,8 +129,7 @@ def rerun_arbitration(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
     if dispute is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dispute not found")
-    run_arbitration_pipeline(db, dispute_id)
-    db.refresh(dispute)
+    dispute = execute_dispute_arbitration(dispute_id, db)
     return _serialize_dispute(dispute)
 
 

@@ -247,3 +247,33 @@ def test_rebuttal_generator_manifest_and_abstention():
     assert "Cautious Assessment" in draft.executive_summary
     assert draft.grounding_verified is True
     assert "missing_otp_or_3ds_log" in draft.missing_evidence
+
+
+def test_execute_dispute_arbitration_persists_db_and_packet_record(tmp_path):
+    from app.config import get_settings
+    from app.db.models import DisputeCase, RepresentmentPacketRecord
+    from app.services.arbitration_runner import execute_dispute_arbitration
+
+    settings = get_settings()
+    orig_dir = settings.PACKET_STORAGE_DIR
+    settings.PACKET_STORAGE_DIR = str(tmp_path)
+    db = SessionLocal()
+    try:
+        dispute = execute_dispute_arbitration("DSP-2026-1001", db)
+        assert dispute.status == "packet_ready"
+        assert dispute.verdict_leaning == "strong_rebuttal"
+        assert len(dispute.agent_trace_json) == 7
+        assert dispute.rebuttal_json.get("grounding_verified") is True
+
+        pkt = (
+            db.query(RepresentmentPacketRecord)
+            .filter(RepresentmentPacketRecord.dispute_id == "DSP-2026-1001")
+            .first()
+        )
+        assert pkt is not None
+        assert pkt.packet_id == "PKT-DSP-2026-1001"
+        assert Path(pkt.pdf_path).exists()
+        assert Path(pkt.pdf_path).read_bytes()[:4] == b"%PDF"
+    finally:
+        db.close()
+        settings.PACKET_STORAGE_DIR = orig_dir

@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from io import BytesIO
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 from xml.sax.saxutils import escape
 
-from app.db.models import DisputeCase
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.models import DisputeCase, RepresentmentPacketRecord
 from app.schemas.dispute import ContradictionReport
 from app.schemas.packet import RebuttalDraft
 
@@ -308,3 +312,46 @@ def generate_representment_pdf(manifest: Dict[str, Any]) -> bytes:
 
     doc.build(story)
     return buffer.getvalue()
+
+
+def save_representment_packet(
+    dispute: DisputeCase,
+    db: Session,
+    report: Optional[ContradictionReport] = None,
+    draft: Optional[RebuttalDraft] = None,
+) -> RepresentmentPacketRecord:
+    """Generate bank-ready PDF + JSON manifest and persist to RepresentmentPacketRecord."""
+    settings = get_settings()
+    storage_dir = Path(settings.PACKET_STORAGE_DIR)
+    storage_dir.mkdir(parents=True, exist_ok=True)
+
+    manifest = build_packet_manifest(dispute, report=report, draft=draft)
+    pdf_bytes = generate_representment_pdf(manifest)
+
+    pdf_file = storage_dir / f"representment_{dispute.dispute_id}.pdf"
+    pdf_file.write_bytes(pdf_bytes)
+
+    dispute.packet_manifest = manifest
+    packet_id = manifest["packet_id"]
+
+    record = (
+        db.query(RepresentmentPacketRecord)
+        .filter(RepresentmentPacketRecord.packet_id == packet_id)
+        .first()
+    )
+    if record is None:
+        record = RepresentmentPacketRecord(
+            packet_id=packet_id,
+            dispute_id=dispute.dispute_id,
+            pdf_path=str(pdf_file),
+            manifest_json=manifest,
+        )
+        db.add(record)
+    else:
+        record.pdf_path = str(pdf_file)
+        record.manifest_json = manifest
+        record.generated_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(record)
+    return record
