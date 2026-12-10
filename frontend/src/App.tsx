@@ -11,10 +11,14 @@ import type { DisputeCase, GatewayConnector, MerchantSession, OrderRecord } from
 
 type Tab = "disputes" | "gateways";
 
-const SESSION_STORAGE_KEY = "factum_merchant_session";
+const SESSION_STORAGE_KEY = "factum_merchant_session_v2";
 
 function loadStoredSession(): MerchantSession | null {
   try {
+    // Clear legacy v1 auto-persisted session so merchants see the login page first
+    window.localStorage.removeItem("factum_merchant_session");
+    window.sessionStorage.removeItem("factum_merchant_session");
+
     const raw = window.localStorage.getItem(SESSION_STORAGE_KEY) || window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MerchantSession;

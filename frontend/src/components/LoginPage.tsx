@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Eye, EyeOff, Lock, Mail, Package, ShieldCheck, Terminal } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Terminal } from "lucide-react";
 import { ParcelCube } from "./ParcelCube";
 import type { MerchantSession } from "../types";
 
@@ -26,25 +26,10 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [isParcelMode, setIsParcelMode] = useState(false);
-  const [isInteracting, setIsInteracting] = useState(false);
-
-  // Periodically transform into the Parcel Delivery Package view (0.2s transition)
-  // and pause immediately whenever the merchant hovers or types in the form.
-  useEffect(() => {
-    if (isInteracting || email.length > 0 || password.length > 0 || submitting) {
-      setIsParcelMode(false);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setIsParcelMode((prev) => !prev);
-    }, 2400);
-    return () => window.clearInterval(timer);
-  }, [isInteracting, email, password, submitting]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,132 +183,25 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           </section>
 
-          {/* Right Column: Corner-Bracket Merchant Login / Parcel Package Card */}
+          {/* Right Column: Corner-Bracket Merchant Login Card */}
           <section className="lg:col-span-5">
-            <div
-              className={`bb-card transition-all duration-200 ease-out ${
-                isParcelMode ? "scale-[0.985] shadow-[0_0_40px_rgba(242,227,224,0.08)]" : "scale-100"
-              }`}
-              onMouseEnter={() => setIsInteracting(true)}
-              onMouseLeave={() => setIsInteracting(false)}
-              onFocusCapture={() => setIsInteracting(true)}
-              onBlurCapture={() => setIsInteracting(false)}
-            >
+            <div className="bb-card">
               <i className="bb-corner bb-corner--tl" aria-hidden="true" />
               <i className="bb-corner bb-corner--tr" aria-hidden="true" />
               <i className="bb-corner bb-corner--bl" aria-hidden="true" />
               <i className="bb-corner bb-corner--br" aria-hidden="true" />
 
-              <div className="relative bg-[#1a0805]/85 backdrop-blur-sm">
+              <div className="bg-[#1a0805]/85 backdrop-blur-sm">
               {/* Dotted Blueprint Card Header */}
               <div className="bb-dots flex items-center justify-between border-b border-[var(--hair)] px-6 py-4">
                 <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F2E3E0]">
-                  {isParcelMode ? (
-                    <Package className="h-4 w-4 text-[#F2E3E0]/90" />
-                  ) : (
-                    <ShieldCheck className="h-4 w-4 text-[#F2E3E0]/80" />
-                  )}
-                  <span>{isParcelMode ? "Parcel Delivery Package" : "Merchant Sign In"}</span>
+                  <ShieldCheck className="h-4 w-4 text-[#F2E3E0]/80" />
+                  <span>Merchant Sign In</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsParcelMode((v) => !v)}
-                  className="border border-[var(--hair)] bg-[#0c0302]/70 px-2 py-0.5 font-mono text-[10px] text-[#F2E3E0]/70 hover:border-[#F2E3E0]/50 hover:text-[#F2E3E0]"
-                >
-                  {isParcelMode ? "SIGN IN *" : "PARCEL *"}
-                </button>
+                <span className="font-mono text-[11px] text-[#F2E3E0]/55">SESSION // v1.0</span>
               </div>
 
-              {isParcelMode ? (
-                <div className="relative space-y-4 p-6 transition-all duration-200">
-                  {/* Center Packing Tape Flap */}
-                  <div
-                    className="pointer-events-none absolute top-0 left-1/2 h-7 w-16 -translate-x-1/2 border-x border-b border-[#F2E3E0]/40 bg-[#F2E3E0]/10"
-                    aria-hidden="true"
-                  />
-
-                  {/* Shipping Label */}
-                  <div className="mt-3 border border-[#F2E3E0]/45 bg-[#0c0302]/90 p-4">
-                    <div className="flex items-center justify-between border-b border-[var(--hair)] pb-2">
-                      <span className="font-mono text-[11px] font-semibold tracking-wider text-[#F2E3E0]">
-                        FACTUM PARCEL // POD #90412
-                      </span>
-                      <span className="border border-[#F2E3E0]/40 px-1.5 py-0.5 font-mono text-[10px] text-[#F2E3E0]">
-                        DELIVERED
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-2 gap-3 font-mono text-[11px]">
-                      <div>
-                        <div className="text-[10px] text-[#F2E3E0]/45">COURIER</div>
-                        <div className="text-[#F2E3E0]">UPS EXPRESS</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-[#F2E3E0]/45">TRACKING ID</div>
-                        <div className="text-[#F2E3E0]">1Z999AA10123456</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-[#F2E3E0]/45">SIGNED BY</div>
-                        <div className="text-[#F2E3E0]">M. VANCE (GPS OK)</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-[#F2E3E0]/45">AUTH / 3DS2</div>
-                        <div className="text-[#F2E3E0]">OTP VERIFIED</div>
-                      </div>
-                    </div>
-
-                    {/* Barcode */}
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--hair)] pt-3">
-                      <svg width="180" height="24" viewBox="0 0 180 24" fill="none" aria-hidden="true">
-                        <rect x="0" y="2" width="3" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="6" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="10" y="2" width="5" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="18" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="23" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="30" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="34" y="2" width="6" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="44" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="49" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="57" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="62" y="2" width="5" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="70" y="2" width="3" height="20" fill="#F2E3E0" fillOpacity="0.7" />
-                        <rect x="76" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="82" y="2" width="5" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="91" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="96" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="104" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="110" y="2" width="6" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="120" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="126" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="134" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="139" y="2" width="5" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="148" y="2" width="3" height="20" fill="#F2E3E0" fillOpacity="0.7" />
-                        <rect x="155" y="2" width="2" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="161" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                        <rect x="169" y="2" width="1" height="20" fill="#F2E3E0" fillOpacity="0.6" />
-                        <rect x="174" y="2" width="4" height="20" fill="#F2E3E0" fillOpacity="0.85" />
-                      </svg>
-                      <span className="font-mono text-[10px] text-[#F2E3E0]/70">↑↑ THIS WAY UP</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between border border-[var(--hair)] bg-[#0c0302]/60 px-3.5 py-2.5 font-mono text-[11px] text-[#F2E3E0]/75">
-                    <span>CONTRADICTION SCORE: 100/100</span>
-                    <span>FRIENDLY FRAUD</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsParcelMode(false)}
-                    className="bb-btn bb-btn--solid w-full justify-center"
-                  >
-                    <span>Return to Merchant Sign In</span>
-                    <span>*</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-4 p-6 transition-all duration-200">
+              <form onSubmit={handleSubmit} noValidate className="space-y-4 p-6">
                 <div>
                   <label
                     htmlFor="merchant-email"
@@ -470,7 +348,6 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   <span>Enter Demo Merchant Workspace</span>
                 </button>
               </form>
-              )}
               </div>
             </div>
           </section>
