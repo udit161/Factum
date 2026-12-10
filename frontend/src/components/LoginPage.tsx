@@ -130,13 +130,13 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
         <div className="relative z-20 mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-10 px-5 lg:grid-cols-12 lg:gap-12 lg:px-10">
           {/* Left Column: Blueprint Brand & Capabilities */}
-          <section className="space-y-8 lg:col-span-7">
+          <section className="space-y-6 lg:col-span-7">
             <div>
-              <div className="parisienne-regular mb-6 text-7xl leading-none text-[#F2E3E0] sm:text-8xl lg:text-[7.25rem]">
-                Factum<sup className="ml-1 font-sans text-lg align-top opacity-65">®</sup>
+              <div className="parisienne-regular mb-5 text-[5.5rem] leading-none text-[#F2E3E0] sm:text-[7.5rem] lg:text-[9.5rem]">
+                Factum<sup className="ml-1 font-sans text-xl align-top opacity-65">®</sup>
               </div>
 
-              <h1 className="mt-4 text-3xl font-light leading-[1.06] tracking-[-0.03em] text-[#F2E3E0] sm:text-5xl">
+              <h1 className="mt-2 text-3xl font-light leading-[1.06] tracking-[-0.03em] text-[#F2E3E0] sm:text-5xl">
                 Evidence-First
                 <br />
                 Chargeback Defense
@@ -149,37 +149,37 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
 
             {/* Cube + Blueprint Spec Cards */}
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-6 pt-4 sm:flex-row sm:items-center lg:pt-8">
               <div className="shrink-0">
                 <ParcelCube />
               </div>
 
-              <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="bb-card p-3.5">
+              <div className="grid flex-1 gap-2 sm:max-w-[73%] sm:grid-cols-3">
+                <div className="bb-card px-2.5 py-2">
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--br" aria-hidden="true" />
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-[#F2E3E0]/55">01 / Scoring</div>
-                  <div className="mt-1.5 font-mono text-xs text-[#F2E3E0]">0–100 Rule Engine</div>
+                  <div className="text-[9px] uppercase tracking-[0.12em] text-[#F2E3E0]/55">01 / Scoring</div>
+                  <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]">0–100 Rule Engine</div>
                 </div>
 
-                <div className="bb-card p-3.5">
+                <div className="bb-card px-2.5 py-2">
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--br" aria-hidden="true" />
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-[#F2E3E0]/55">02 / Gateways</div>
-                  <div className="mt-1.5 font-mono text-xs text-[#F2E3E0]">Stripe · Adyen · RZP</div>
+                  <div className="text-[9px] uppercase tracking-[0.12em] text-[#F2E3E0]/55">02 / Gateways</div>
+                  <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]">Stripe · Adyen · RZP</div>
                 </div>
 
-                <div className="bb-card p-3.5">
+                <div className="bb-card px-2.5 py-2">
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--br" aria-hidden="true" />
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-[#F2E3E0]/55">03 / Packets</div>
-                  <div className="mt-1.5 font-mono text-xs text-[#F2E3E0]">PDF &amp; JSON Export</div>
+                  <div className="text-[9px] uppercase tracking-[0.12em] text-[#F2E3E0]/55">03 / Packets</div>
+                  <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]">PDF &amp; JSON Export</div>
                 </div>
               </div>
             </div>
