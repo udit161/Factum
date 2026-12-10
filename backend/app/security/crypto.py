@@ -36,7 +36,8 @@ class EnvelopeCryptoService:
 
     def __init__(self, master_key: str | None = None) -> None:
         settings = get_settings()
-        self._kek = _derive_kek(master_key or settings.ENCRYPTION_MASTER_KEY)
+        key = master_key or settings.GATEWAY_MASTER_KEY or settings.ENCRYPTION_MASTER_KEY
+        self._kek = _derive_kek(key)
         self._kek_cipher = AESGCM(self._kek)
 
     def encrypt_credentials(self, payload: Dict[str, Any]) -> Dict[str, str]:
@@ -81,3 +82,13 @@ class EnvelopeCryptoService:
             else:
                 masked[key] = f"{s[:4]}...{s[-4:]}"
         return masked
+
+
+def encrypt_gateway_credentials(payload: Dict[str, Any], master_key: str | None = None) -> Dict[str, str]:
+    """Encrypt gateway credentials with AES-256-GCM and a fresh 96-bit random nonce."""
+    return EnvelopeCryptoService(master_key=master_key).encrypt_credentials(payload)
+
+
+def decrypt_gateway_credentials(envelope: Dict[str, str], master_key: str | None = None) -> Dict[str, Any]:
+    """Decrypt an AES-256-GCM credential envelope."""
+    return EnvelopeCryptoService(master_key=master_key).decrypt_credentials(envelope)

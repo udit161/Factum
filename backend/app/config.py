@@ -16,10 +16,21 @@ class Settings(BaseSettings):
     APP_NAME: str = "Factum"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
-    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
+
+    ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    CORS_ORIGINS: str = ""
 
     DATABASE_URL: str = "sqlite:///./arbitrate_ai.db"
     REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Security & Encryption
+    GATEWAY_MASTER_KEY: str = "dev-only-32-byte-master-key-change-me!"
+    ENCRYPTION_MASTER_KEY: str = ""
+    WEBHOOK_HMAC_SECRET: str = "whsec_dev_arbitrate_ai_secret_key"
+
+    # Gemini AI
+    GOOGLE_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # Apache Kafka (KRaft) settings
     KAFKA_ENABLED: bool = False
@@ -30,11 +41,8 @@ class Settings(BaseSettings):
     KAFKA_TOPIC_REBUTTALS_DRAFTED: str = "rebuttals.drafted"
     KAFKA_TOPIC_DISPUTES_DLQ: str = "disputes.dlq"
 
-    ENCRYPTION_MASTER_KEY: str = "dev-only-32-byte-master-key-change-me!"
-    WEBHOOK_HMAC_SECRET: str = "whsec_dev_arbitrate_ai_secret_key"
-
-    GOOGLE_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Representment packet storage
+    PACKET_STORAGE_DIR: str = "./storage/packets"
 
     # Arbitration thresholds & LLM runtime configuration
     ARBITRATION_HIGH_CONTRADICTION_THRESHOLD: float = 0.70
@@ -43,9 +51,18 @@ class Settings(BaseSettings):
     ARBITRATION_LLM_TEMPERATURE: float = 0.1
     ARBITRATION_LLM_MAX_TOKENS: int = 1200
 
+    def model_post_init(self, __context) -> None:
+        if not self.ENCRYPTION_MASTER_KEY:
+            self.ENCRYPTION_MASTER_KEY = self.GATEWAY_MASTER_KEY
+
+    @property
+    def allowed_origins_list(self) -> List[str]:
+        raw = self.CORS_ORIGINS or self.ALLOWED_ORIGINS
+        return [o.strip() for o in raw.split(",") if o.strip()]
+
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        return self.allowed_origins_list
 
 
 @lru_cache

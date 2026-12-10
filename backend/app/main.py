@@ -1,11 +1,17 @@
-"""FastAPI application entrypoint for Arbitrate AI."""
+"""FastAPI application entrypoint for Factum."""
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import routes_disputes, routes_gateways, routes_orders, routes_simulator
 from app.config import get_settings
@@ -15,12 +21,15 @@ from app.messaging.consumer import KafkaDisputeConsumer
 from app.messaging.producer import get_kafka_producer
 from app.services.seed_demo import seed_demo_data
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    Path(settings.PACKET_STORAGE_DIR).mkdir(parents=True, exist_ok=True)
+
     db = SessionLocal()
     try:
         if db.query(GatewayConnector).count() == 0:
@@ -51,20 +60,100 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": "http_error",
+            "detail": str(exc.detail),
+            "status_code": exc.status_code,
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    safe_errors = [
+        {"loc": list(err.get("loc", [])), "msg": err.get("msg", "Invalid value"), "type": err.get("type", "value_error")}
+        for err in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "error": "validation_error",
+            "detail": safe_errors,
+            "status_code": status.HTTP_422_UNPROCESSABLE_ENTITY,
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled application error: %s", type(exc).__name__)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": "internal_server_error",
+            "detail": "An unexpected internal error occurred.",
+            "status_code": status.HTTP_500_INTERNAL_SERVER_ERROR,
+        },
+    )
+
+
 @app.get("/health", tags=["Health"])
 def health_check():
+    """Liveness probe."""
     return {
         "status": "healthy",
         "service": settings.APP_NAME,
         "gemini_configured": bool(settings.GOOGLE_API_KEY),
     }
+
+
+@app.get("/ready", tags=["Health"])
+async def readiness_check():
+    """Readiness probe verifying database and optional Kafka connectivity."""
+    db_ok = False
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception as exc:
+        logger.warning("Readiness DB check failed: %s", type(exc).__name__)
+    finally:
+        db.close()
+
+    kafka_status = "disabled"
+    kafka_ok = True
+    if settings.KAFKA_ENABLED:
+        producer = get_kafka_producer()
+        if getattr(producer, "_started", False) and getattr(producer, "_producer", None) is not None:
+            kafka_status = "connected"
+        else:
+            kafka_status = "disconnected"
+            kafka_ok = False
+
+    ready = db_ok and kafka_ok
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "service": settings.APP_NAME,
+        "checks": {
+            "database": "ok" if db_ok else "error",
+            "kafka": kafka_status,
+        },
+    }
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=payload,
+    )
 
 
 app.include_router(routes_gateways.router, prefix="/api/v1")

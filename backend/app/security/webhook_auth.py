@@ -7,7 +7,7 @@ import hmac
 import time
 from typing import Tuple
 
-from fastapi import HTTPException, status
+from fastapi import Header, HTTPException, Request, status
 
 from app.config import get_settings
 
@@ -69,3 +69,13 @@ def verify_webhook_signature(
             detail="Invalid webhook HMAC signature",
         )
     return True
+
+
+async def require_webhook_signature(
+    request: Request,
+    x_arbitrate_signature: str | None = Header(default=None, alias="X-Arbitrate-Signature"),
+) -> bytes:
+    """FastAPI dependency validating HMAC-SHA256 webhook signature and returning raw body."""
+    raw_body = await request.body()
+    verify_webhook_signature(raw_body, x_arbitrate_signature)
+    return raw_body

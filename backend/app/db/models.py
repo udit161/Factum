@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for gateways, orders, disputes, and evidence packets."""
+"""SQLAlchemy ORM models for gateways, monitored orders, disputes, and representment packets."""
 
 from __future__ import annotations
 
@@ -21,11 +21,14 @@ class GatewayConnector(Base):
     __tablename__ = "gateway_connectors"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    merchant_id: Mapped[str] = mapped_column(String(64), default="merch_default", index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     provider: Mapped[str] = mapped_column(String(64), nullable=False)  # stripe, adyen, razorpay, mock
+    provider_name: Mapped[str] = mapped_column(String(64), default="mock")
     environment: Mapped[str] = mapped_column(String(32), default="sandbox")
     status: Mapped[str] = mapped_column(String(32), default="connected")
     encrypted_credentials: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False)
+    key_iv: Mapped[str] = mapped_column(String(128), default="")
     masked_preview: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
     webhook_endpoint: Mapped[str] = mapped_column(String(255), default="/api/v1/disputes/webhook")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -39,7 +42,7 @@ class OrderRecord(Base):
 
     __tablename__ = "order_records"
 
-    order_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    order_id: Mapped[str] = mapped_column(String(64), primary_key=True, unique=True, index=True)
     gateway_id: Mapped[str] = mapped_column(ForeignKey("gateway_connectors.id"), nullable=False)
     customer_id: Mapped[str] = mapped_column(String(64), nullable=False)
     customer_name: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -69,6 +72,12 @@ class OrderRecord(Base):
     delivery_proof: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
     post_purchase_logs: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
 
+    # Structured JSON snapshots matching MonitoredOrder contract
+    telemetry_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    auth_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    fulfillment_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    usage_logs_json: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+
     purchased_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -76,22 +85,27 @@ class OrderRecord(Base):
     disputes: Mapped[List["DisputeCase"]] = relationship(back_populates="order")
 
 
+MonitoredOrder = OrderRecord
+
+
 class DisputeCase(Base):
     """Ingested chargeback dispute with contradiction analysis and representment packet."""
 
     __tablename__ = "dispute_cases"
 
-    dispute_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    dispute_id: Mapped[str] = mapped_column(String(64), primary_key=True, unique=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True, index=True, nullable=True)
     order_id: Mapped[str] = mapped_column(ForeignKey("order_records.order_id"), nullable=False)
     gateway_provider: Mapped[str] = mapped_column(String(64), default="mock")
     reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
-    reason_category: Mapped[str] = mapped_column(String(64), nullable=False)  # unauthorized, item_not_received, etc.
+    reason_category: Mapped[str] = mapped_column(String(64), nullable=False)
     buyer_claim: Mapped[str] = mapped_column(Text, nullable=False)
     claimed_amount: Mapped[float] = mapped_column(Float, nullable=False)
     currency: Mapped[str] = mapped_column(String(8), default="USD")
 
     status: Mapped[str] = mapped_column(String(32), default="ingested")
     contradiction_score: Mapped[int] = mapped_column(Integer, default=0)
+    verdict_leaning: Mapped[str] = mapped_column(String(48), default="pending")
     risk_level: Mapped[str] = mapped_column(String(32), default="PENDING")
     recommended_action: Mapped[str] = mapped_column(String(64), default="PENDING_REVIEW")
 
@@ -99,10 +113,27 @@ class DisputeCase(Base):
     collected_evidence: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
     rebuttal_narrative: Mapped[str] = mapped_column(Text, default="")
     rebuttal_source: Mapped[str] = mapped_column(String(64), default="pending")
+    rebuttal_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
     agent_trace: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    agent_trace_json: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     packet_manifest: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
 
     disputed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     order: Mapped["OrderRecord"] = relationship(back_populates="disputes")
+    packets: Mapped[List["RepresentmentPacketRecord"]] = relationship(back_populates="dispute")
+
+
+class RepresentmentPacketRecord(Base):
+    """Persisted representment evidence packet metadata and manifest."""
+
+    __tablename__ = "representment_packets"
+
+    packet_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    dispute_id: Mapped[str] = mapped_column(ForeignKey("dispute_cases.dispute_id"), nullable=False, index=True)
+    pdf_path: Mapped[str] = mapped_column(String(255), default="")
+    manifest_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    dispute: Mapped["DisputeCase"] = relationship(back_populates="packets")

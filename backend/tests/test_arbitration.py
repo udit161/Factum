@@ -58,6 +58,19 @@ def test_webhook_hmac_verification():
     sig = compute_webhook_signature(body, ts)
     assert verify_webhook_signature(body, f"t={ts},v1={sig}") is True
 
+    async def _run_tampered():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            res = await client.post(
+                "/api/v1/disputes/webhook",
+                content=body,
+                headers={"X-Arbitrate-Signature": f"t={ts},v1={'0' * 64}"},
+            )
+            assert res.status_code == 401
+
+    asyncio.run(_run_tampered())
+
 
 def test_unauthorized_claim_contradicted_by_ip_device_otp_and_usage():
     async def _run():

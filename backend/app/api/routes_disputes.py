@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -12,7 +12,7 @@ from app.agents.graph import run_arbitration_pipeline
 from app.db.models import DisputeCase, OrderRecord
 from app.db.session import SessionLocal, get_db
 from app.schemas.dispute import DisputeRead, WebhookDisputePayload
-from app.security.webhook_auth import verify_webhook_signature
+from app.security.webhook_auth import require_webhook_signature
 from app.services.evidence_collector import classify_reason_category
 from app.services.packet_generator import build_packet_manifest, generate_representment_pdf
 
@@ -82,14 +82,10 @@ def get_dispute(dispute_id: str, db: Session = Depends(get_db)):
 
 @router.post("/webhook", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
 async def ingest_dispute_webhook(
-    request: Request,
     background_tasks: BackgroundTasks,
-    x_arbitrate_signature: Optional[str] = Header(default=None, alias="X-Arbitrate-Signature"),
+    raw_body: bytes = Depends(require_webhook_signature),
     db: Session = Depends(get_db),
 ):
-    raw_body = await request.body()
-    verify_webhook_signature(raw_body, x_arbitrate_signature)
-
     payload = WebhookDisputePayload.model_validate_json(raw_body)
     order = db.query(OrderRecord).filter(OrderRecord.order_id == payload.order_id).first()
     if order is None:
