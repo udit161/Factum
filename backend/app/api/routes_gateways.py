@@ -31,9 +31,11 @@ def connect_gateway(payload: GatewayCreate, db: Session = Depends(get_db)):
         id=f"gw_{payload.provider}_{uuid.uuid4().hex[:8]}",
         name=payload.name,
         provider=payload.provider,
+        provider_name=payload.provider,
         environment=payload.environment,
         status="connected",
         encrypted_credentials=encrypted,
+        key_iv=encrypted.get("data_nonce", ""),
         masked_preview=masked,
     )
     db.add(gw)

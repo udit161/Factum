@@ -115,6 +115,7 @@ def trigger_demo_seed(db: Session = Depends(get_db)):
 
 
 @router.post("/dispute", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
+@router.post("/chargeback", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
 async def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = Depends(get_db)):
     """Simulate a signed payment-gateway chargeback webhook, emit `disputes.opened` when Kafka is enabled, or run directly."""
     order_id = payload.order_id or f"ORD-SIM-{uuid.uuid4().hex[:6].upper()}"

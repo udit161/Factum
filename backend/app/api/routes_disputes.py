@@ -4,20 +4,23 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Response, status
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_arbitration_pipeline
-from app.db.models import DisputeCase, OrderRecord
+from app.config import get_settings
+from app.db.models import DisputeCase, OrderRecord, RepresentmentPacketRecord
 from app.db.session import SessionLocal, get_db
+from app.messaging.producer import get_kafka_producer
 from app.schemas.dispute import DisputeRead, WebhookDisputePayload
+from app.schemas.events import DisputeEventEnvelope
 from app.security.webhook_auth import require_webhook_signature
 from app.services.arbitration_runner import execute_dispute_arbitration
 from app.services.evidence_collector import classify_reason_category
-from app.services.packet_generator import build_packet_manifest, generate_representment_pdf
+from app.services.packet_generator import build_packet_manifest, generate_representment_pdf, save_representment_packet
 
-router = APIRouter(prefix="/disputes", tags=["Disputes"])
+router = APIRouter(tags=["Disputes"])
 
 
 def _run_pipeline_bg(dispute_id: str) -> None:
@@ -55,7 +58,7 @@ def _serialize_dispute(d: DisputeCase) -> DisputeRead:
     )
 
 
-@router.get("", response_model=List[DisputeRead])
+@router.get("/disputes", response_model=List[DisputeRead])
 def list_disputes(
     status_filter: Optional[str] = Query(default=None, alias="status"),
     reason_category: Optional[str] = Query(default=None),
@@ -73,7 +76,7 @@ def list_disputes(
     return [_serialize_dispute(d) for d in disputes]
 
 
-@router.get("/{dispute_id}", response_model=DisputeRead)
+@router.get("/disputes/{dispute_id}", response_model=DisputeRead)
 def get_dispute(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
     if dispute is None:
@@ -81,7 +84,77 @@ def get_dispute(dispute_id: str, db: Session = Depends(get_db)):
     return _serialize_dispute(dispute)
 
 
-@router.post("/webhook", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
+@router.post("/webhooks/disputes", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
+async def ingest_dispute_webhook_v2(
+    raw_body: bytes = Depends(require_webhook_signature),
+    x_idempotency_key: Optional[str] = Header(default=None, alias="X-Idempotency-Key"),
+    db: Session = Depends(get_db),
+):
+    """HMAC-verified, idempotent dispute webhook endpoint."""
+    payload = WebhookDisputePayload.model_validate_json(raw_body)
+    idem_key = x_idempotency_key or f"idem_{payload.dispute_id}"
+
+    existing = (
+        db.query(DisputeCase)
+        .filter((DisputeCase.idempotency_key == idem_key) | (DisputeCase.dispute_id == payload.dispute_id))
+        .first()
+    )
+    if existing is not None:
+        return _serialize_dispute(existing)
+
+    order = db.query(OrderRecord).filter(OrderRecord.order_id == payload.order_id).first()
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Order '{payload.order_id}' not found",
+        )
+
+    dispute = DisputeCase(
+        dispute_id=payload.dispute_id,
+        idempotency_key=idem_key,
+        order_id=payload.order_id,
+        gateway_provider=payload.gateway_provider,
+        reason_code=payload.reason_code,
+        reason_category=classify_reason_category(payload.reason_code, payload.buyer_claim),
+        buyer_claim=payload.buyer_claim,
+        claimed_amount=payload.claimed_amount,
+        currency=payload.currency,
+        status="ingested",
+    )
+    db.add(dispute)
+    db.commit()
+
+    settings = get_settings()
+    if settings.KAFKA_ENABLED:
+        producer = get_kafka_producer()
+        event = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id=payload.order_id,
+            dispute_id=payload.dispute_id,
+            partition_key=payload.order_id,
+            payload={
+                "dispute_id": payload.dispute_id,
+                "idempotency_key": idem_key,
+                "order_id": payload.order_id,
+                "gateway_name": payload.gateway_provider,
+                "reason_code": payload.reason_code,
+                "claimed_amount": payload.claimed_amount,
+                "currency": payload.currency,
+                "buyer_claim_notes": payload.buyer_claim,
+            },
+        )
+        pub = await producer.publish_event(settings.KAFKA_TOPIC_DISPUTES_OPENED, event)
+        if pub.get("published"):
+            dispute.status = "queued_kafka"
+            db.commit()
+            db.refresh(dispute)
+            return _serialize_dispute(dispute)
+
+    dispute = execute_dispute_arbitration(payload.dispute_id, db)
+    return _serialize_dispute(dispute)
+
+
+@router.post("/disputes/webhook", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
 async def ingest_dispute_webhook(
     background_tasks: BackgroundTasks,
     raw_body: bytes = Depends(require_webhook_signature),
@@ -102,6 +175,7 @@ async def ingest_dispute_webhook(
 
     dispute = DisputeCase(
         dispute_id=payload.dispute_id,
+        idempotency_key=f"idem_{payload.dispute_id}",
         order_id=payload.order_id,
         gateway_provider=payload.gateway_provider,
         reason_code=payload.reason_code,
@@ -124,7 +198,8 @@ async def ingest_dispute_webhook(
     return _serialize_dispute(dispute)
 
 
-@router.post("/{dispute_id}/arbitrate", response_model=DisputeRead)
+@router.post("/disputes/{dispute_id}/arbitrate", response_model=DisputeRead)
+@router.post("/disputes/{dispute_id}/re-run", response_model=DisputeRead)
 def rerun_arbitration(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
     if dispute is None:
@@ -133,7 +208,7 @@ def rerun_arbitration(dispute_id: str, db: Session = Depends(get_db)):
     return _serialize_dispute(dispute)
 
 
-@router.get("/{dispute_id}/trace")
+@router.get("/disputes/{dispute_id}/trace")
 def inspect_arbitration_trace(dispute_id: str, db: Session = Depends(get_db)):
     """Inspect full LangGraph step_traces, contradiction_report, rebuttal_draft, and packet_manifest."""
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
@@ -162,7 +237,40 @@ def inspect_arbitration_trace(dispute_id: str, db: Session = Depends(get_db)):
     }
 
 
-@router.get("/{dispute_id}/packet/json")
+@router.get("/disputes/{dispute_id}/packet")
+def download_packet(
+    dispute_id: str,
+    format: str = Query(default="pdf", pattern="^(pdf|json)$"),
+    db: Session = Depends(get_db),
+):
+    """Stream PDF download via FileResponse or return JSON manifest."""
+    dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
+    if dispute is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dispute not found")
+
+    if format == "json":
+        manifest = dispute.packet_manifest or build_packet_manifest(dispute)
+        return JSONResponse(
+            content=manifest,
+            headers={"Content-Disposition": f'attachment; filename="representment_{dispute_id}.json"'},
+        )
+
+    pkt = (
+        db.query(RepresentmentPacketRecord)
+        .filter(RepresentmentPacketRecord.dispute_id == dispute_id)
+        .first()
+    )
+    if pkt is None or not pkt.pdf_path:
+        pkt = save_representment_packet(dispute, db)
+
+    return FileResponse(
+        path=pkt.pdf_path,
+        media_type="application/pdf",
+        filename=f"representment_{dispute_id}.pdf",
+    )
+
+
+@router.get("/disputes/{dispute_id}/packet/json")
 def download_packet_json(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
     if dispute is None:
@@ -176,7 +284,7 @@ def download_packet_json(dispute_id: str, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/{dispute_id}/packet/pdf")
+@router.get("/disputes/{dispute_id}/packet/pdf")
 def download_packet_pdf(dispute_id: str, db: Session = Depends(get_db)):
     dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
     if dispute is None:

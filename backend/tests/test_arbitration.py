@@ -277,3 +277,63 @@ def test_execute_dispute_arbitration_persists_db_and_packet_record(tmp_path):
     finally:
         db.close()
         settings.PACKET_STORAGE_DIR = orig_dir
+
+
+def test_api_v2_routes_idempotency_rerun_and_packet_stream():
+    async def _run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            # 1. /api/webhooks/disputes HMAC + idempotency
+            payload = json.dumps(
+                {
+                    "dispute_id": "DSP-WH-IDEM-1",
+                    "order_id": "ORD-90412",
+                    "gateway_provider": "stripe",
+                    "reason_code": "10.4_UNAUTHORIZED",
+                    "buyer_claim": "Cardholder denies purchase.",
+                    "claimed_amount": 489.0,
+                    "currency": "USD",
+                }
+            ).encode("utf-8")
+            ts = str(int(time.time()))
+            sig = compute_webhook_signature(payload, ts)
+            headers = {"X-Arbitrate-Signature": f"t={ts},v1={sig}", "X-Idempotency-Key": "idem-key-1"}
+
+            r1 = await client.post("/api/webhooks/disputes", content=payload, headers=headers)
+            assert r1.status_code == 201
+            assert r1.json()["dispute_id"] == "DSP-WH-IDEM-1"
+
+            # Duplicate webhook with same idempotency key returns existing dispute safely
+            r2 = await client.post("/api/webhooks/disputes", content=payload, headers=headers)
+            assert r2.status_code in (200, 201)
+            assert r2.json()["dispute_id"] == "DSP-WH-IDEM-1"
+
+            # 2. /api/disputes/{id}/re-run and /api/disputes/{id}/packet
+            rerun = await client.post("/api/disputes/DSP-WH-IDEM-1/re-run")
+            assert rerun.status_code == 200
+            assert rerun.json()["status"] == "packet_ready"
+
+            pkt_pdf = await client.get("/api/disputes/DSP-WH-IDEM-1/packet")
+            assert pkt_pdf.status_code == 200
+            assert pkt_pdf.headers["content-type"] == "application/pdf"
+            assert pkt_pdf.content[:4] == b"%PDF"
+
+            pkt_json = await client.get("/api/disputes/DSP-WH-IDEM-1/packet?format=json")
+            assert pkt_json.status_code == 200
+            assert pkt_json.json()["dispute_id"] == "DSP-WH-IDEM-1"
+
+            # 3. /api/simulator/chargeback
+            sim = await client.post(
+                "/api/simulator/chargeback",
+                json={
+                    "reason_code": "10.4_UNAUTHORIZED",
+                    "buyer_claim": "Unauthorized simulator test",
+                    "claimed_amount": 499.0,
+                    "currency": "USD",
+                },
+            )
+            assert sim.status_code == 201
+            assert sim.json()["status"] == "packet_ready"
+
+    asyncio.run(_run())

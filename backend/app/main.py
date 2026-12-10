@@ -156,7 +156,8 @@ async def readiness_check():
     )
 
 
-app.include_router(routes_gateways.router, prefix="/api/v1")
-app.include_router(routes_orders.router, prefix="/api/v1")
-app.include_router(routes_disputes.router, prefix="/api/v1")
-app.include_router(routes_simulator.router, prefix="/api/v1")
+for prefix in ("/api/v1", "/api"):
+    app.include_router(routes_gateways.router, prefix=prefix)
+    app.include_router(routes_orders.router, prefix=prefix)
+    app.include_router(routes_disputes.router, prefix=prefix)
+    app.include_router(routes_simulator.router, prefix=prefix)
