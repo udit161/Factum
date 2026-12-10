@@ -1,15 +1,42 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, RefreshCw, Zap } from "lucide-react";
+import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
 import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
+import { LoginPage } from "./components/LoginPage";
+import { ParcelCube } from "./components/ParcelCube";
 import { WebhookSimulatorModal } from "./components/WebhookSimulatorModal";
 import { api } from "./services/api";
-import type { DisputeCase, GatewayConnector, OrderRecord } from "./types";
+import type { DisputeCase, GatewayConnector, MerchantSession, OrderRecord } from "./types";
 
 type Tab = "disputes" | "gateways";
 
+const SESSION_STORAGE_KEY = "factum_merchant_session";
+
+function loadStoredSession(): MerchantSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY) || window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as MerchantSession;
+    if (
+      parsed &&
+      typeof parsed.email === "string" &&
+      parsed.email.length > 0 &&
+      typeof parsed.merchantId === "string" &&
+      parsed.merchantId.length > 0 &&
+      typeof parsed.merchantName === "string" &&
+      parsed.merchantName.length > 0
+    ) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [session, setSession] = useState<MerchantSession | null>(() => loadStoredSession());
   const [tab, setTab] = useState<Tab>("disputes");
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
@@ -36,9 +63,46 @@ export default function App() {
     }
   }, []);
 
+  const handleLogin = (newSession: MerchantSession, remember: boolean) => {
+    try {
+      const serialized = JSON.stringify(newSession);
+      if (remember) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, serialized);
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } else {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized);
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setSession(newSession);
+  };
+
+  const handleLogout = () => {
+    try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setDisputes([]);
+    setGateways([]);
+    setOrders([]);
+    setError("");
+    setTab("disputes");
+    setSelectedDispute(null);
+    setSimulatorOrder(null);
+    setSimulatorOpen(false);
+    setMobileMenuOpen(false);
+    setSession(null);
+  };
+
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    if (session) {
+      loadAll();
+    }
+  }, [session, loadAll]);
 
   const stats = useMemo(() => {
     const totalAmount = disputes.reduce((acc, d) => acc + d.claimed_amount, 0);
@@ -62,24 +126,31 @@ export default function App() {
     setSelectedDispute(updated);
   };
 
+  if (!session) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
   return (
     <div className="relative min-h-screen bg-[#0c0302] text-[#F2E3E0]">
       {/* Full-height Vertical Hairline Rails */}
       <div className="pointer-events-none fixed inset-0 z-10 hidden justify-center lg:flex" aria-hidden="true">
-        <div className="h-full w-full max-w-[1320px] border-x border-[var(--hair)]" />
+        <div className="relative h-full w-full max-w-[1320px] overflow-hidden border-x border-[var(--hair)]">
+          <span className="bb-star-v" />
+          <span className="bb-star-v-rev" />
+        </div>
       </div>
 
       {/* Fixed BusyBox-Style Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--hair)] bg-[#0c0302]/85 backdrop-blur-md">
         <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-4 px-5 lg:px-10">
-          <div className="flex items-center gap-3">
-            <svg width="31" height="31" viewBox="0 0 31 31" fill="none" aria-hidden="true">
+          <div className="flex items-center gap-3.5">
+            <svg width="38" height="38" viewBox="0 0 31 31" fill="none" aria-hidden="true">
               <polygon points="15.5,2 28,9.2 28,21.8 15.5,29 3,21.8 3,9.2" stroke="#F2E3E0" strokeWidth="1.3" />
               <polyline points="3,9.2 15.5,16.4 28,9.2" stroke="#F2E3E0" strokeWidth="1.2" />
               <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" strokeWidth="1.2" />
             </svg>
-            <span className="text-base font-medium tracking-[-0.02em] text-[#F2E3E0]">
-              Factum<sup className="ml-0.5 text-[10px] opacity-70">®</sup>
+            <span className="parisienne-regular text-3xl text-[#F2E3E0]">
+              Factum<sup className="ml-0.5 font-sans text-xs opacity-70">®</sup>
             </span>
           </div>
 
@@ -109,6 +180,10 @@ export default function App() {
           </nav>
 
           <div className="hidden items-center gap-2.5 lg:flex">
+            <div className="mr-1 border border-[var(--hair)] bg-[#1a0805]/80 px-3 py-1.5 text-right">
+              <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session.merchantName}</div>
+              <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session.merchantId}</div>
+            </div>
             <button
               onClick={() => {
                 setSimulatorOrder(null);
@@ -128,6 +203,14 @@ export default function App() {
               aria-label="Refresh data"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              onClick={handleLogout}
+              className="border border-[var(--hair)] p-2.5 text-[#F2E3E0]/70 hover:border-[#ff4d3d]/70 hover:text-[#ff4d3d]"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
 
@@ -174,24 +257,39 @@ export default function App() {
               </button>
             </div>
           </div>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setSimulatorOrder(null);
-              setSimulatorOpen(true);
-            }}
-            className="bb-btn bb-btn--solid w-fit"
-          >
-            <span>Simulate Dispute *</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="space-y-4">
+            <div className="border border-[var(--hair)] bg-[#1a0805] px-4 py-3">
+              <div className="text-xs font-medium text-[#F2E3E0]">{session.merchantName}</div>
+              <div className="mt-0.5 font-mono text-[11px] text-[#F2E3E0]/55">
+                {session.email} · {session.merchantId}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSimulatorOrder(null);
+                  setSimulatorOpen(true);
+                }}
+                className="bb-btn bb-btn--solid w-fit"
+              >
+                <span>Simulate Dispute *</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+              <button onClick={handleLogout} className="bb-btn w-fit">
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* Blueprint Hero Strip */}
-      <section className="relative overflow-hidden border-b border-[var(--hair)] bg-[radial-gradient(circle_at_70%_40%,rgba(168,52,28,0.22),#0c0302_70%)] py-10">
-        <div className="bb-grain absolute inset-0" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[var(--hair)]" aria-hidden="true" />
+      <section className="bb-smooth-bg relative overflow-hidden border-b border-[var(--hair)] py-10">
+        <div className="pointer-events-none absolute inset-x-0 top-6 h-px overflow-hidden bg-[var(--hair)]" aria-hidden="true">
+          <span className="bb-star-h" />
+        </div>
         <div className="relative z-10 mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-8 px-5 lg:px-10">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
@@ -209,22 +307,8 @@ export default function App() {
             </p>
           </div>
 
-          {/* Rotating 3D Cube */}
-          <div className="bb-cube-wrap hidden sm:block" aria-hidden="true">
-            <div className="bb-cube">
-              <div className="bb-cube__face bb-cube__face--front">
-                <svg width="28" height="28" viewBox="0 0 31 31" fill="none">
-                  <polygon points="15.5,3 26,9 26,22 15.5,28 5,22 5,9" stroke="#F2E3E0" strokeWidth="1.2" />
-                  <circle cx="15.5" cy="15.5" r="2" fill="#F2E3E0" />
-                </svg>
-              </div>
-              <div className="bb-cube__face bb-cube__face--back" />
-              <div className="bb-cube__face bb-cube__face--right" />
-              <div className="bb-cube__face bb-cube__face--left" />
-              <div className="bb-cube__face bb-cube__face--top" />
-              <div className="bb-cube__face bb-cube__face--bottom" />
-            </div>
-          </div>
+          {/* Rotating 3D Parcel Box */}
+          <ParcelCube />
         </div>
       </section>
 
@@ -305,7 +389,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-20 mt-12 border-t border-[var(--hair)] py-8">
+      <footer className="relative z-20 mt-12 overflow-hidden border-t border-[var(--hair)] py-8">
+        <span className="bb-star-h-rev" aria-hidden="true" />
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#F2E3E0]/55 lg:px-10">
           <span>Factum® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
           <div className="flex gap-5">

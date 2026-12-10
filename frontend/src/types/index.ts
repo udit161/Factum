@@ -128,6 +128,15 @@ export interface SimulateDisputeInput {
   gateway_provider: string;
 }
 
+export interface MerchantSession {
+  email: string;
+  merchantName: string;
+  merchantId: string;
+  role: string;
+  gatewayProvider?: "stripe" | "razorpay" | "direct";
+  authenticatedAt: string;
+}
+
 export interface ConnectGatewayInput {
   name: string;
   provider: "stripe" | "adyen" | "razorpay" | "mock";
