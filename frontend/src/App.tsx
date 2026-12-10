@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
+import { Card3DBox } from "./components/Card3DBox";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
 import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
@@ -42,6 +43,10 @@ function loadStoredSession(): MerchantSession | null {
 
 export default function App() {
   const [session, setSession] = useState<MerchantSession | null>(() => loadStoredSession());
+  const [viewState, setViewState] = useState<"login" | "scrolling_to_dashboard" | "dashboard" | "scrolling_to_login">(
+    () => (loadStoredSession() ? "dashboard" : "login")
+  );
+  const [scrollTrackUp, setScrollTrackUp] = useState(() => Boolean(loadStoredSession()));
   const [tab, setTab] = useState<Tab>("disputes");
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
@@ -82,6 +87,25 @@ export default function App() {
       // ignore storage errors
     }
     setSession(newSession);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setScrollTrackUp(true);
+      setViewState("dashboard");
+      return;
+    }
+
+    setScrollTrackUp(false);
+    setViewState("scrolling_to_dashboard");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setScrollTrackUp(true);
+      });
+    });
+    window.setTimeout(() => {
+      window.scrollTo({ top: 0 });
+      setViewState("dashboard");
+    }, 850);
   };
 
   const handleLogout = () => {
@@ -91,16 +115,40 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-    setDisputes([]);
-    setGateways([]);
-    setOrders([]);
-    setError("");
-    setTab("disputes");
     setSelectedDispute(null);
-    setSimulatorOrder(null);
     setSimulatorOpen(false);
     setMobileMenuOpen(false);
-    setSession(null);
+
+    const clearAll = () => {
+      setDisputes([]);
+      setGateways([]);
+      setOrders([]);
+      setError("");
+      setTab("disputes");
+      setSimulatorOrder(null);
+      setSession(null);
+    };
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      clearAll();
+      setScrollTrackUp(false);
+      setViewState("login");
+      return;
+    }
+
+    window.scrollTo({ top: 0 });
+    setScrollTrackUp(true);
+    setViewState("scrolling_to_login");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setScrollTrackUp(false);
+      });
+    });
+    window.setTimeout(() => {
+      clearAll();
+      setViewState("login");
+    }, 780);
   };
 
   useEffect(() => {
@@ -131,11 +179,7 @@ export default function App() {
     setSelectedDispute(updated);
   };
 
-  if (!session) {
-    return <LoginPage onLogin={handleLogin} />;
-  }
-
-  return (
+  const dashboardContent = (
     <div className="relative min-h-screen bg-[#0c0302] text-[#F2E3E0]">
       {/* Full-height Vertical Hairline Rails */}
       <div className="pointer-events-none fixed inset-0 z-10 hidden justify-center lg:flex" aria-hidden="true">
@@ -186,8 +230,8 @@ export default function App() {
 
           <div className="hidden items-center gap-2.5 lg:flex">
             <div className="mr-1 border border-[var(--hair)] bg-[#1a0805]/80 px-3 py-1.5 text-right">
-              <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session.merchantName}</div>
-              <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session.merchantId}</div>
+              <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session?.merchantName}</div>
+              <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session?.merchantId}</div>
             </div>
             <button
               onClick={() => {
@@ -264,9 +308,9 @@ export default function App() {
           </div>
           <div className="space-y-4">
             <div className="border border-[var(--hair)] bg-[#1a0805] px-4 py-3">
-              <div className="text-xs font-medium text-[#F2E3E0]">{session.merchantName}</div>
+              <div className="text-xs font-medium text-[#F2E3E0]">{session?.merchantName}</div>
               <div className="mt-0.5 font-mono text-[11px] text-[#F2E3E0]/55">
-                {session.email} · {session.merchantId}
+                {session?.email} · {session?.merchantId}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -291,7 +335,7 @@ export default function App() {
       )}
 
       {/* Blueprint Hero Strip */}
-      <section className="bb-smooth-bg relative overflow-hidden border-b border-[var(--hair)] py-10">
+      <section className="bb-smooth-bg relative overflow-hidden border-b border-[var(--hair)] py-14">
         <StarfieldBg />
         <div className="pointer-events-none absolute inset-x-0 top-6 h-px overflow-hidden bg-[var(--hair)]" aria-hidden="true">
           <span className="bb-star-h" />
@@ -303,18 +347,33 @@ export default function App() {
               <span className="h-px w-2.5 bg-[#F2E3E0]/40" />
               <span>Less Fraud, More Recovery</span>
             </div>
-            <h1 className="mt-3 text-3xl font-light tracking-[-0.03em] leading-[1.06] text-[#F2E3E0] sm:text-5xl">
-              Chargeback Arbitration
-              <br />
-              for modern merchants
+            <h1 className="roboto-slab-hero mt-3 text-3xl leading-[1.1] tracking-[-0.02em] text-[#F2E3E0] sm:text-5xl">
+              <span className="block">
+                <span className="bb-kinetic-word-wrap">
+                  <span className="bb-kinetic-word" style={{ animationDelay: "0.05s" }}>Chargeback</span>
+                </span>{" "}
+                <span className="bb-kinetic-word-wrap">
+                  <span className="bb-kinetic-word" style={{ animationDelay: "0.16s" }}>Arbitration</span>
+                </span>
+              </span>
+              <span className="mt-1 block">
+                <span className="bb-kinetic-word-wrap">
+                  <span className="bb-kinetic-word" style={{ animationDelay: "0.28s" }}>for</span>
+                </span>{" "}
+                <span className="bb-kinetic-word-wrap">
+                  <span className="bb-kinetic-word bb-kinetic-shimmer" style={{ animationDelay: "0.40s" }}>
+                    modern merchants
+                  </span>
+                </span>
+              </span>
             </h1>
             <p className="mt-3 max-w-xl text-sm text-[#F2E3E0]/70">
               Deterministic contradiction scoring, LangGraph + Gemini evidence synthesis, and bank-ready PDF representment packets.
             </p>
           </div>
 
-          {/* Rotating 3D Parcel Box */}
-          <ParcelCube />
+          {/* Rotating 3D Parcel Box (Large hero centerpiece) */}
+          <ParcelCube scale={1.85} />
         </div>
       </section>
 
@@ -326,53 +385,37 @@ export default function App() {
           </div>
         )}
 
-        {/* Corner-Bracket KPI Strip */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="bb-card p-5">
-            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
-            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+        {/* 3D Evidence-Box KPI Strip */}
+        <section className="grid grid-cols-1 gap-6 pt-3 pr-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Card3DBox>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">01 / Disputed Volume</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
-              ${stats.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{stats.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">{disputes.length} active chargeback case(s)</div>
-          </div>
+          </Card3DBox>
 
-          <div className="bb-card p-5">
-            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
-            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+          <Card3DBox>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">02 / Contradictions</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
               {stats.highContradiction}
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Score &ge; 70 (Ready to contest)</div>
-          </div>
+          </Card3DBox>
 
-          <div className="bb-card p-5">
-            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
-            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+          <Card3DBox>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">03 / Avg Score</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
               {stats.avgScore} <span className="text-sm text-[#F2E3E0]/45">/ 100</span>
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Deterministic rule engine</div>
-          </div>
+          </Card3DBox>
 
-          <div className="bb-card p-5">
-            <i className="bb-corner bb-corner--tl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--tr" aria-hidden="true" />
-            <i className="bb-corner bb-corner--bl" aria-hidden="true" />
-            <i className="bb-corner bb-corner--br" aria-hidden="true" />
+          <Card3DBox>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">04 / Ready Packets</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">{stats.readyPackets}</div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Bank-ready PDF &amp; JSON exports</div>
-          </div>
+          </Card3DBox>
         </section>
 
         {tab === "disputes" ? (
@@ -432,6 +475,33 @@ export default function App() {
         onClose={() => setSimulatorOpen(false)}
         onSimulated={handleSimulated}
       />
+    </div>
+  );
+
+  if (viewState === "login") {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
+  if (viewState === "dashboard") {
+    return dashboardContent;
+  }
+
+  return (
+    <div className="h-screen w-full overflow-hidden bg-[#0c0302]">
+      <div
+        className="w-full will-change-transform"
+        style={{
+          transform: scrollTrackUp ? "translateY(-100vh)" : "translateY(0)",
+          transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        <div className="h-screen overflow-hidden">
+          <LoginPage onLogin={handleLogin} />
+        </div>
+        <div className="h-screen overflow-hidden">
+          {dashboardContent}
+        </div>
+      </div>
     </div>
   );
 }

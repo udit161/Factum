@@ -1,6 +1,15 @@
-export function ParcelCube() {
+interface ParcelCubeProps {
+  scale?: number;
+}
+
+export function ParcelCube({ scale = 1 }: ParcelCubeProps) {
   return (
-    <div className="bb-cube-wrap hidden sm:block" aria-hidden="true">
+    <div
+      className="hidden sm:block"
+      style={scale !== 1 ? { transform: `scale(${scale})`, marginRight: "44px" } : undefined}
+      aria-hidden="true"
+    >
+      <div className="bb-cube-wrap">
       <div className="bb-cube">
         {/* 3D Hologram "?" suspended inside the parcel box */}
         <div className="bb-holo-core">
@@ -68,6 +77,7 @@ export function ParcelCube() {
           <div className="absolute inset-y-0 left-1/2 w-6 -translate-x-1/2 border-x border-[#F2E3E0]/35 bg-[#F2E3E0]/10" />
           <div className="h-8 w-8 rounded-full bg-[radial-gradient(circle,rgba(242,227,224,0.35),transparent_70%)]" />
         </div>
+      </div>
       </div>
     </div>
   );

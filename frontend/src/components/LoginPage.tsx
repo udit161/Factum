@@ -146,7 +146,23 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <section className="space-y-6 lg:col-span-7">
             <div>
               <div className="parisienne-regular mb-5 text-[5.5rem] leading-none text-[#F2E3E0] sm:text-[7.5rem] lg:text-[9.5rem]">
-                Factum<sup className="ml-1 font-sans text-xl align-top opacity-65">®</sup>
+                {[
+                  { ch: "F", dur: "4.3s", delay: "0.4s" },
+                  { ch: "a", dur: "5.9s", delay: "2.1s" },
+                  { ch: "c", dur: "3.7s", delay: "1.1s" },
+                  { ch: "t", dur: "6.7s", delay: "3.4s" },
+                  { ch: "u", dur: "4.9s", delay: "0.9s" },
+                  { ch: "m", dur: "5.3s", delay: "2.7s" },
+                ].map((item) => (
+                  <span
+                    key={item.ch}
+                    className="bb-letter-flicker"
+                    style={{ animationDuration: item.dur, animationDelay: item.delay }}
+                  >
+                    {item.ch}
+                  </span>
+                ))}
+                <sup className="ml-1 font-sans text-xl align-top opacity-65">®</sup>
               </div>
 
               <h1 className="mt-2 text-3xl font-light leading-[1.06] tracking-[-0.03em] text-[#F2E3E0] sm:text-5xl">
