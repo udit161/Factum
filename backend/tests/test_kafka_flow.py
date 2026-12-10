@@ -99,6 +99,64 @@ def test_producer_publishes_with_order_id_key_and_noop_when_disabled():
     asyncio.run(_run())
 
 
+def test_consumer_skips_duplicate_idempotency_key():
+    async def _run():
+        from app.db.models import DisputeCase
+
+        db = SessionLocal()
+        try:
+            db.add(
+                DisputeCase(
+                    dispute_id="DSP-DUP-1",
+                    idempotency_key="idem_DSP-DUP-1",
+                    order_id="ORD-90412",
+                    gateway_provider="mock",
+                    reason_code="10.4_UNAUTHORIZED",
+                    reason_category="unauthorized",
+                    buyer_claim="Duplicate delivery test",
+                    claimed_amount=489.0,
+                    currency="USD",
+                    status="packet_ready",
+                )
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        calls = 0
+
+        def should_not_run(_: DisputeInput):
+            nonlocal calls
+            calls += 1
+            return {}
+
+        fake_client = FakeAIOKafkaProducer()
+        producer = KafkaEventProducer(producer_client=fake_client)
+        consumer = KafkaDisputeConsumer(producer=producer, agent_runner=should_not_run)
+
+        event = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id="ORD-90412",
+            dispute_id="DSP-DUP-1",
+            payload={
+                "dispute_id": "DSP-DUP-1",
+                "idempotency_key": "idem_DSP-DUP-1",
+                "order_id": "ORD-90412",
+                "gateway_name": "mock",
+                "reason_code": "10.4_UNAUTHORIZED",
+                "claimed_amount": 489.0,
+                "currency": "USD",
+                "buyer_claim_notes": "Duplicate delivery test",
+            },
+        )
+        result = await consumer.process_message(event.model_dump_json())
+        assert result["status"] == "skipped_duplicate"
+        assert calls == 0
+        assert len(fake_client.sent) == 0
+
+    asyncio.run(_run())
+
+
 def test_consumer_processes_event_and_emits_downstream_topics():
     async def _run():
         fake_client = FakeAIOKafkaProducer()
@@ -163,6 +221,64 @@ def test_consumer_processes_event_and_emits_downstream_topics():
     asyncio.run(_run())
 
 
+def test_consumer_skips_duplicate_idempotency_key():
+    async def _run():
+        from app.db.models import DisputeCase
+
+        db = SessionLocal()
+        try:
+            db.add(
+                DisputeCase(
+                    dispute_id="DSP-DUP-1",
+                    idempotency_key="idem_DSP-DUP-1",
+                    order_id="ORD-90412",
+                    gateway_provider="mock",
+                    reason_code="10.4_UNAUTHORIZED",
+                    reason_category="unauthorized",
+                    buyer_claim="Duplicate delivery test",
+                    claimed_amount=489.0,
+                    currency="USD",
+                    status="packet_ready",
+                )
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        calls = 0
+
+        def should_not_run(_: DisputeInput):
+            nonlocal calls
+            calls += 1
+            return {}
+
+        fake_client = FakeAIOKafkaProducer()
+        producer = KafkaEventProducer(producer_client=fake_client)
+        consumer = KafkaDisputeConsumer(producer=producer, agent_runner=should_not_run)
+
+        event = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id="ORD-90412",
+            dispute_id="DSP-DUP-1",
+            payload={
+                "dispute_id": "DSP-DUP-1",
+                "idempotency_key": "idem_DSP-DUP-1",
+                "order_id": "ORD-90412",
+                "gateway_name": "mock",
+                "reason_code": "10.4_UNAUTHORIZED",
+                "claimed_amount": 489.0,
+                "currency": "USD",
+                "buyer_claim_notes": "Duplicate delivery test",
+            },
+        )
+        result = await consumer.process_message(event.model_dump_json())
+        assert result["status"] == "skipped_duplicate"
+        assert calls == 0
+        assert len(fake_client.sent) == 0
+
+    asyncio.run(_run())
+
+
 def test_consumer_routes_malformed_payload_to_dlq():
     async def _run():
         fake_client = FakeAIOKafkaProducer()
@@ -176,6 +292,64 @@ def test_consumer_routes_malformed_payload_to_dlq():
         dlq_payload = DeadLetterEvent.model_validate_json(fake_client.sent[0]["value"])
         assert dlq_payload.source_topic == "disputes.opened"
         assert dlq_payload.raw_value == "{not-valid-json"
+
+    asyncio.run(_run())
+
+
+def test_consumer_skips_duplicate_idempotency_key():
+    async def _run():
+        from app.db.models import DisputeCase
+
+        db = SessionLocal()
+        try:
+            db.add(
+                DisputeCase(
+                    dispute_id="DSP-DUP-1",
+                    idempotency_key="idem_DSP-DUP-1",
+                    order_id="ORD-90412",
+                    gateway_provider="mock",
+                    reason_code="10.4_UNAUTHORIZED",
+                    reason_category="unauthorized",
+                    buyer_claim="Duplicate delivery test",
+                    claimed_amount=489.0,
+                    currency="USD",
+                    status="packet_ready",
+                )
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        calls = 0
+
+        def should_not_run(_: DisputeInput):
+            nonlocal calls
+            calls += 1
+            return {}
+
+        fake_client = FakeAIOKafkaProducer()
+        producer = KafkaEventProducer(producer_client=fake_client)
+        consumer = KafkaDisputeConsumer(producer=producer, agent_runner=should_not_run)
+
+        event = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id="ORD-90412",
+            dispute_id="DSP-DUP-1",
+            payload={
+                "dispute_id": "DSP-DUP-1",
+                "idempotency_key": "idem_DSP-DUP-1",
+                "order_id": "ORD-90412",
+                "gateway_name": "mock",
+                "reason_code": "10.4_UNAUTHORIZED",
+                "claimed_amount": 489.0,
+                "currency": "USD",
+                "buyer_claim_notes": "Duplicate delivery test",
+            },
+        )
+        result = await consumer.process_message(event.model_dump_json())
+        assert result["status"] == "skipped_duplicate"
+        assert calls == 0
+        assert len(fake_client.sent) == 0
 
     asyncio.run(_run())
 
@@ -202,5 +376,63 @@ def test_simulator_returns_event_tracking_with_kafka_disabled():
             assert body["event_id"].startswith("evt_")
             assert body["event_status"] == "direct_execution"
             assert body["status"] == "packet_ready"
+
+    asyncio.run(_run())
+
+
+def test_consumer_skips_duplicate_idempotency_key():
+    async def _run():
+        from app.db.models import DisputeCase
+
+        db = SessionLocal()
+        try:
+            db.add(
+                DisputeCase(
+                    dispute_id="DSP-DUP-1",
+                    idempotency_key="idem_DSP-DUP-1",
+                    order_id="ORD-90412",
+                    gateway_provider="mock",
+                    reason_code="10.4_UNAUTHORIZED",
+                    reason_category="unauthorized",
+                    buyer_claim="Duplicate delivery test",
+                    claimed_amount=489.0,
+                    currency="USD",
+                    status="packet_ready",
+                )
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        calls = 0
+
+        def should_not_run(_: DisputeInput):
+            nonlocal calls
+            calls += 1
+            return {}
+
+        fake_client = FakeAIOKafkaProducer()
+        producer = KafkaEventProducer(producer_client=fake_client)
+        consumer = KafkaDisputeConsumer(producer=producer, agent_runner=should_not_run)
+
+        event = DisputeEventEnvelope(
+            event_type="disputes.opened",
+            order_id="ORD-90412",
+            dispute_id="DSP-DUP-1",
+            payload={
+                "dispute_id": "DSP-DUP-1",
+                "idempotency_key": "idem_DSP-DUP-1",
+                "order_id": "ORD-90412",
+                "gateway_name": "mock",
+                "reason_code": "10.4_UNAUTHORIZED",
+                "claimed_amount": 489.0,
+                "currency": "USD",
+                "buyer_claim_notes": "Duplicate delivery test",
+            },
+        )
+        result = await consumer.process_message(event.model_dump_json())
+        assert result["status"] == "skipped_duplicate"
+        assert calls == 0
+        assert len(fake_client.sent) == 0
 
     asyncio.run(_run())

@@ -8,6 +8,8 @@ from typing import Any, Callable, Dict, Optional
 
 from app.agents.graph import run_arbitration_agent
 from app.config import get_settings
+from app.db.models import DisputeCase
+from app.db.session import SessionLocal
 from app.messaging.producer import KafkaEventProducer, get_kafka_producer
 from app.schemas.dispute import DisputeInput
 from app.schemas.events import DeadLetterEvent, DisputeEventEnvelope
@@ -47,6 +49,32 @@ class KafkaDisputeConsumer:
         try:
             envelope = DisputeEventEnvelope.model_validate_json(raw_str)
             dispute_input = DisputeInput.model_validate(envelope.payload)
+            idempotency_key = str(envelope.payload.get("idempotency_key") or f"idem_{dispute_input.dispute_id}")
+
+            # Deduplicate retried Kafka deliveries before running the LangGraph pipeline
+            db = SessionLocal()
+            try:
+                existing = (
+                    db.query(DisputeCase)
+                    .filter(
+                        (DisputeCase.idempotency_key == idempotency_key)
+                        | (DisputeCase.dispute_id == dispute_input.dispute_id)
+                    )
+                    .first()
+                )
+                if existing is not None and existing.status == "packet_ready":
+                    logger.info(
+                        "Skipping duplicate Kafka delivery for dispute_id=%s (idempotency_key=%s)",
+                        dispute_input.dispute_id,
+                        idempotency_key,
+                    )
+                    return {
+                        "status": "skipped_duplicate",
+                        "dispute_id": dispute_input.dispute_id,
+                        "idempotency_key": idempotency_key,
+                    }
+            finally:
+                db.close()
 
             state = self._agent_runner(dispute_input)
 
