@@ -31,6 +31,19 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 3, ry: -5 });
+
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Number((-ny * 6).toFixed(2)),
+      ry: Number((nx * 8).toFixed(2)),
+    });
+  };
+
+  const resetCardTilt = () => setTilt({ rx: 3, ry: -5 });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,22 +198,34 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           </section>
 
-          {/* Right Column: Corner-Bracket Merchant Login Card */}
-          <section className="lg:col-span-5">
-            <div className="bb-card">
-              <i className="bb-corner bb-corner--tl" aria-hidden="true" />
-              <i className="bb-corner bb-corner--tr" aria-hidden="true" />
-              <i className="bb-corner bb-corner--bl" aria-hidden="true" />
-              <i className="bb-corner bb-corner--br" aria-hidden="true" />
+          {/* Right Column: 3D Corner-Bracket Evidence Box Login Card */}
+          <section className="bb-3d-stage lg:col-span-5 lg:pr-6">
+            <div
+              className="bb-card bb-3d-box"
+              style={{ transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }}
+              onMouseMove={handleCardMouseMove}
+              onMouseLeave={resetCardTilt}
+            >
+              {/* 3D Extruded Top Lid & Right Wall */}
+              <div className="bb-3d-box__top" aria-hidden="true">
+                <div className="mx-auto h-full w-16 border-x border-[#F2E3E0]/35 bg-[#F2E3E0]/14" />
+              </div>
+              <div className="bb-3d-box__side" aria-hidden="true">
+                <span className="bb-3d-box__side-label">FACTUM // EVIDENCE VAULT</span>
+              </div>
 
-              <div className="bg-[#1a0805]/85 backdrop-blur-sm">
+              <div className="relative bg-[#1a0805]/92 backdrop-blur-sm">
+              {/* Top Packing Tape Flap */}
+              <div
+                className="pointer-events-none absolute top-0 left-1/2 h-4 w-16 -translate-x-1/2 border-x border-b border-[#F2E3E0]/40 bg-[#F2E3E0]/12"
+                aria-hidden="true"
+              />
               {/* Dotted Blueprint Card Header */}
               <div className="bb-dots flex items-center justify-between border-b border-[var(--hair)] px-6 py-4">
                 <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F2E3E0]">
                   <ShieldCheck className="h-4 w-4 text-[#F2E3E0]/80" />
-                  <span>Merchant Sign In</span>
+                  <span>Evidence Vault // Sign In</span>
                 </div>
-                <span className="font-mono text-[11px] text-[#F2E3E0]/55">SESSION // v1.0</span>
               </div>
 
               <form onSubmit={handleSubmit} noValidate className="space-y-4 p-6">
@@ -223,7 +248,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                         if (error) setError("");
                       }}
                       placeholder="ops@yourstore.com"
-                      className="w-full border border-[var(--hair)] bg-[#0c0302] py-2.5 pl-9 pr-3 text-sm text-[#F2E3E0] placeholder:text-[#F2E3E0]/35 focus:border-[#F2E3E0]/60 focus:outline-none"
+                      className="bb-3d-input w-full border border-[var(--hair)] bg-[#0c0302] py-2.5 pl-9 pr-3 text-sm text-[#F2E3E0] placeholder:text-[#F2E3E0]/35 focus:border-[#F2E3E0]/60 focus:outline-none"
                       required
                     />
                   </div>
@@ -248,7 +273,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                         if (error) setError("");
                       }}
                       placeholder="••••••••••••"
-                      className="w-full border border-[var(--hair)] bg-[#0c0302] py-2.5 pl-9 pr-10 text-sm text-[#F2E3E0] placeholder:text-[#F2E3E0]/35 focus:border-[#F2E3E0]/60 focus:outline-none"
+                      className="bb-3d-input w-full border border-[var(--hair)] bg-[#0c0302] py-2.5 pl-9 pr-10 text-sm text-[#F2E3E0] placeholder:text-[#F2E3E0]/35 focus:border-[#F2E3E0]/60 focus:outline-none"
                       required
                     />
                     <button
@@ -302,9 +327,9 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="bb-btn bb-btn--solid w-full justify-center disabled:pointer-events-none disabled:opacity-60"
+                  className="bb-btn bb-btn--solid bb-3d-btn-raise w-full justify-center disabled:pointer-events-none disabled:opacity-60"
                 >
-                  <span>{submitting ? "Authenticating..." : "Sign In to Arbitrator"}</span>
+                  <span>{submitting ? "Authenticating..." : "Sign In to Factum"}</span>
                   <span>*</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </button>
