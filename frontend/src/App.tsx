@@ -5,6 +5,7 @@ import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
 import { LoginPage } from "./components/LoginPage";
 import { ParcelCube } from "./components/ParcelCube";
+import { StarfieldBg } from "./components/StarfieldBg";
 import { WebhookSimulatorModal } from "./components/WebhookSimulatorModal";
 import { api } from "./services/api";
 import type { DisputeCase, GatewayConnector, MerchantSession, OrderRecord } from "./types";
@@ -291,6 +292,7 @@ export default function App() {
 
       {/* Blueprint Hero Strip */}
       <section className="bb-smooth-bg relative overflow-hidden border-b border-[var(--hair)] py-10">
+        <StarfieldBg />
         <div className="pointer-events-none absolute inset-x-0 top-6 h-px overflow-hidden bg-[var(--hair)]" aria-hidden="true">
           <span className="bb-star-h" />
         </div>

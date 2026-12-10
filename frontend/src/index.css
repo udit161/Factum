@@ -209,9 +209,24 @@
   100% { transform: translateY(-140px); opacity: 0; }
 }
 
+.bb-twinkle-star {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.15;
+  animation-name: bb-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bb-twinkle {
+  0%, 100% { opacity: 0.12; transform: scale(0.85); }
+  50%      { opacity: 0.85; transform: scale(1.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bb-cube { animation: none !important; }
   .bb-star-h, .bb-star-h-rev, .bb-star-v, .bb-star-v-rev { animation: none !important; display: none; }
+  .bb-twinkle-star { animation: none !important; opacity: 0.35; }
 }
 
 /* Scrollbar */

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Terminal } from "lucide-react";
 import { ParcelCube } from "./ParcelCube";
+import { StarfieldBg } from "./StarfieldBg";
 import type { MerchantSession } from "../types";
 
 interface LoginPageProps {
@@ -122,6 +123,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
       {/* Main Split Blueprint Surface */}
       <main className="bb-smooth-bg relative flex flex-1 items-center overflow-x-hidden py-10 lg:py-14">
+        <StarfieldBg />
         <div className="pointer-events-none absolute inset-x-0 top-12 hidden h-px overflow-hidden bg-[var(--hair)] lg:block" aria-hidden="true">
           <span className="bb-star-h" />
         </div>
