@@ -193,12 +193,14 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-[var(--hair)] bg-[#0c0302]/85 backdrop-blur-md">
         <div className="mx-auto flex h-[74px] max-w-[1320px] items-center justify-between gap-4 px-5 lg:px-10">
           <div className="flex items-center gap-3.5">
-            <svg width="38" height="38" viewBox="0 0 31 31" fill="none" aria-hidden="true">
-              <polygon points="15.5,2 28,9.2 28,21.8 15.5,29 3,21.8 3,9.2" stroke="#F2E3E0" strokeWidth="1.3" />
-              <polyline points="3,9.2 15.5,16.4 28,9.2" stroke="#F2E3E0" strokeWidth="1.2" />
-              <line x1="15.5" y1="16.4" x2="15.5" y2="29" stroke="#F2E3E0" strokeWidth="1.2" />
-            </svg>
-            <span className="parisienne-regular text-3xl text-[#F2E3E0]">
+            <img
+              src="/favicon.svg"
+              alt="Factum parcel emblem"
+              width={46}
+              height={46}
+              className="h-[46px] w-[46px] shrink-0"
+            />
+            <span className="parisienne-regular text-4xl leading-none text-[#F2E3E0]">
               Factum<sup className="ml-0.5 font-sans text-xs opacity-70">®</sup>
             </span>
           </div>
@@ -213,7 +215,7 @@ export default function App() {
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
               }`}
             >
-              Disputes*, ({disputes.length})
+              Disputes ({disputes.length})
             </button>
             <button
               onClick={() => setTab("gateways")}
@@ -224,7 +226,7 @@ export default function App() {
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
               }`}
             >
-              Gateways &amp; Orders*, ({orders.length})
+              Gateways &amp; Orders ({orders.length})
             </button>
           </nav>
 
@@ -242,7 +244,6 @@ export default function App() {
             >
               <Zap className="h-3.5 w-3.5" />
               <span>Simulate Dispute</span>
-              <span>*</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
             <button
@@ -293,7 +294,7 @@ export default function App() {
                 }}
                 className="text-left text-[#F2E3E0]"
               >
-                Disputes*,
+                Disputes
               </button>
               <button
                 onClick={() => {
@@ -302,7 +303,7 @@ export default function App() {
                 }}
                 className="text-left text-[#F2E3E0]/70"
               >
-                Gateways &amp; Orders*,
+                Gateways &amp; Orders
               </button>
             </div>
           </div>
@@ -322,7 +323,7 @@ export default function App() {
                 }}
                 className="bb-btn bb-btn--solid w-fit"
               >
-                <span>Simulate Dispute *</span>
+                <span>Simulate Dispute</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
               <button onClick={handleLogout} className="bb-btn w-fit">
@@ -442,23 +443,6 @@ export default function App() {
         <span className="bb-star-h-rev" aria-hidden="true" />
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#F2E3E0]/55 lg:px-10">
           <span>Factum® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
-          <div className="flex gap-5">
-            <button onClick={() => setTab("disputes")} className="hover:text-[#F2E3E0]">
-              Disputes*,
-            </button>
-            <button onClick={() => setTab("gateways")} className="hover:text-[#F2E3E0]">
-              Gateways*,
-            </button>
-            <button
-              onClick={() => {
-                setSimulatorOrder(null);
-                setSimulatorOpen(true);
-              }}
-              className="hover:text-[#F2E3E0]"
-            >
-              Simulator*,
-            </button>
-          </div>
         </div>
       </footer>
 

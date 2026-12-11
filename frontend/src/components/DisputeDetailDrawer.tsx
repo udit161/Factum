@@ -61,7 +61,7 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
           <div className="flex items-center gap-2">
             <button onClick={handleRerun} disabled={rerunning} className="bb-btn disabled:opacity-50">
               <RefreshCw className={`h-3.5 w-3.5 ${rerunning ? "animate-spin" : ""}`} />
-              <span>Re-run *</span>
+              <span>Re-run</span>
             </button>
             <a
               href={api.getPacketJsonUrl(dispute.dispute_id)}
@@ -70,7 +70,7 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
               className="bb-btn"
             >
               <FileJson className="h-3.5 w-3.5" />
-              <span>JSON *</span>
+              <span>JSON</span>
             </a>
             <a
               href={api.getPacketPdfUrl(dispute.dispute_id)}
@@ -79,7 +79,7 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
               className="bb-btn bb-btn--solid"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>PDF Packet *</span>
+              <span>PDF Packet</span>
             </a>
             <button
               onClick={onClose}

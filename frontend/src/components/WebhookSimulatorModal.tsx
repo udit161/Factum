@@ -172,7 +172,7 @@ export function WebhookSimulatorModal({
             </button>
             <button type="submit" disabled={submitting} className="bb-btn bb-btn--solid disabled:opacity-50">
               <Zap className="h-3.5 w-3.5" />
-              {submitting ? "Running LangGraph..." : "Trigger Signed Webhook *"}
+              {submitting ? "Running LangGraph..." : "Trigger Signed Webhook"}
             </button>
           </div>
         </form>

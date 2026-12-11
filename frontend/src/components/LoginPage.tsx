@@ -346,7 +346,6 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   className="bb-btn bb-btn--solid bb-3d-btn-raise w-full justify-center disabled:pointer-events-none disabled:opacity-60"
                 >
                   <span>{submitting ? "Authenticating..." : "Sign In to Factum"}</span>
-                  <span>*</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </button>
 
@@ -366,7 +365,6 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     className="bb-btn w-full justify-center disabled:pointer-events-none disabled:opacity-60"
                   >
                     <span className="font-mono text-xs">Stripe</span>
-                    <span>*</span>
                     <ArrowUpRight className="h-3 w-3" />
                   </button>
                   <button
@@ -376,7 +374,6 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     className="bb-btn w-full justify-center disabled:pointer-events-none disabled:opacity-60"
                   >
                     <span className="font-mono text-xs">Razorpay</span>
-                    <span>*</span>
                     <ArrowUpRight className="h-3 w-3" />
                   </button>
                 </div>
