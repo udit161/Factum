@@ -13,15 +13,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import routes_disputes, routes_gateways, routes_orders, routes_simulator
+from app.api import routes_analytics, routes_auth, routes_disputes, routes_gateways, routes_orders, routes_simulator
 from app.config import get_settings
 from app.db.models import GatewayConnector
 from app.db.session import SessionLocal, init_db
 from app.messaging.consumer import KafkaDisputeConsumer
 from app.messaging.producer import get_kafka_producer
+from app.security.pii import PIIRedactingFilter
+from app.services.redis_service import ping_redis
 from app.services.seed_demo import seed_demo_data
 
 logger = logging.getLogger(__name__)
+logging.getLogger().addFilter(PIIRedactingFilter())
 settings = get_settings()
 
 
@@ -51,19 +54,44 @@ async def lifespan(_: FastAPI):
             await producer.stop()
 
 
+_is_prod = settings.ENVIRONMENT.strip().lower() == "production"
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
     description="Merchant Chargeback & Friendly-Fraud Arbitrator",
     lifespan=lifespan,
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+    if request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Arbitrate-Signature",
+        "X-Idempotency-Key",
+        "Stripe-Signature",
+        "X-Razorpay-Signature",
+    ],
 )
 
 
@@ -120,7 +148,7 @@ def health_check():
 
 @app.get("/ready", tags=["Health"])
 async def readiness_check():
-    """Readiness probe verifying database and optional Kafka connectivity."""
+    """Readiness probe verifying database, Redis, and optional Kafka connectivity."""
     db_ok = False
     db = SessionLocal()
     try:
@@ -130,6 +158,17 @@ async def readiness_check():
         logger.warning("Readiness DB check failed: %s", type(exc).__name__)
     finally:
         db.close()
+
+    redis_ping = ping_redis()
+    if redis_ping:
+        redis_status = "ok"
+        redis_ok = True
+    elif settings.REDIS_REQUIRED:
+        redis_status = "error"
+        redis_ok = False
+    else:
+        redis_status = "unavailable_fallback"
+        redis_ok = True
 
     kafka_status = "disabled"
     kafka_ok = True
@@ -141,12 +180,13 @@ async def readiness_check():
             kafka_status = "disconnected"
             kafka_ok = False
 
-    ready = db_ok and kafka_ok
+    ready = db_ok and redis_ok and kafka_ok
     payload = {
         "status": "ready" if ready else "not_ready",
         "service": settings.APP_NAME,
         "checks": {
             "database": "ok" if db_ok else "error",
+            "redis": redis_status,
             "kafka": kafka_status,
         },
     }
@@ -157,6 +197,8 @@ async def readiness_check():
 
 
 for prefix in ("/api/v1", "/api"):
+    app.include_router(routes_auth.router, prefix=prefix)
+    app.include_router(routes_analytics.router, prefix=prefix)
     app.include_router(routes_gateways.router, prefix=prefix)
     app.include_router(routes_orders.router, prefix=prefix)
     app.include_router(routes_disputes.router, prefix=prefix)

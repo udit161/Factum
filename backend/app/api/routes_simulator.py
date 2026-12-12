@@ -7,20 +7,22 @@ import json
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_arbitration_pipeline
 from app.config import get_settings
-from app.db.models import DisputeCase, GatewayConnector, OrderRecord
+from app.db.models import DisputeCase, GatewayConnector, MerchantUser, OrderRecord
 from app.db.session import get_db
 from app.messaging.producer import get_kafka_producer
 from app.schemas.dispute import DisputeRead
 from app.schemas.events import DisputeEventEnvelope
+from app.security.auth import get_current_merchant
 from app.security.crypto import EnvelopeCryptoService
 from app.security.webhook_auth import compute_webhook_signature, verify_webhook_signature
 from app.services.evidence_collector import classify_reason_category
+from app.services.redis_service import enforce_rate_limit
 from app.services.seed_demo import seed_demo_data
 
 router = APIRouter(prefix="/simulator", tags=["Simulator"])
@@ -39,14 +41,16 @@ class SimulateDisputeRequest(BaseModel):
     auto_seed_order: bool = True
 
 
-def _ensure_mock_gateway(db: Session) -> str:
-    gw = db.query(GatewayConnector).filter(GatewayConnector.id == "gw_mock_sim").first()
+def _ensure_mock_gateway(db: Session, merchant_id: str = "merch_default") -> str:
+    gw_id = "gw_mock_sim" if merchant_id == "merch_default" else f"gw_mock_{merchant_id[:12]}"
+    gw = db.query(GatewayConnector).filter(GatewayConnector.id == gw_id).first()
     if gw is None:
         crypto = EnvelopeCryptoService()
-        creds = {"merchant_id": "merch_arbitrate_sim", "api_secret": "mock_sec_auto"}
+        creds = {"merchant_id": merchant_id, "api_secret": "mock_sec_auto"}
         gw = GatewayConnector(
-            id="gw_mock_sim",
-            name="Arbitrate Mock Gateway",
+            id=gw_id,
+            merchant_id=merchant_id,
+            name="Factum Mock Gateway",
             provider="mock",
             environment="sandbox",
             status="connected",
@@ -58,12 +62,20 @@ def _ensure_mock_gateway(db: Session) -> str:
     return gw.id
 
 
-def _create_simulated_order(db: Session, order_id: str, reason_code: str, amount: float, currency: str) -> OrderRecord:
+def _create_simulated_order(
+    db: Session,
+    order_id: str,
+    reason_code: str,
+    amount: float,
+    currency: str,
+    merchant_id: str = "merch_default",
+) -> OrderRecord:
     now = datetime.now(timezone.utc)
-    gw_id = _ensure_mock_gateway(db)
+    gw_id = _ensure_mock_gateway(db, merchant_id=merchant_id)
     is_inr = "13.1" in reason_code or "not_received" in reason_code.lower()
     order = OrderRecord(
         order_id=order_id,
+        merchant_id=merchant_id,
         gateway_id=gw_id,
         customer_id=f"CUST-{uuid.uuid4().hex[:5].upper()}",
         customer_name="Alex Rivera" if not is_inr else "Jordan Blake",
@@ -108,18 +120,32 @@ def _create_simulated_order(db: Session, order_id: str, reason_code: str, amount
 
 
 @router.post("/seed")
-def trigger_demo_seed(db: Session = Depends(get_db)):
+def trigger_demo_seed(
+    db: Session = Depends(get_db),
+    current_user: MerchantUser = Depends(get_current_merchant),
+):
     """Seed realistic gateways, orders, and pre-analyzed disputes."""
     summary = seed_demo_data(db, run_pipeline=True)
-    return {"status": "ok", **summary}
+    return {"status": "ok", "merchant_id": current_user.merchant_id, **summary}
 
 
 @router.post("/dispute", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
 @router.post("/chargeback", response_model=DisputeRead, status_code=status.HTTP_201_CREATED)
-async def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Session = Depends(get_db)):
+async def simulate_chargeback_webhook(
+    request: Request,
+    payload: SimulateDisputeRequest,
+    db: Session = Depends(get_db),
+    current_user: MerchantUser = Depends(get_current_merchant),
+):
     """Simulate a signed payment-gateway chargeback webhook, emit `disputes.opened` when Kafka is enabled, or run directly."""
+    settings = get_settings()
+    enforce_rate_limit(request, "simulator", limit=settings.SIMULATOR_RATE_LIMIT_PER_MIN)
     order_id = payload.order_id or f"ORD-SIM-{uuid.uuid4().hex[:6].upper()}"
-    order = db.query(OrderRecord).filter(OrderRecord.order_id == order_id).first()
+    order = (
+        db.query(OrderRecord)
+        .filter(OrderRecord.order_id == order_id, OrderRecord.merchant_id == current_user.merchant_id)
+        .first()
+    )
     if order is None:
         if payload.auto_seed_order:
             order = _create_simulated_order(
@@ -128,6 +154,7 @@ async def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Sessi
                 reason_code=payload.reason_code,
                 amount=payload.claimed_amount or 499.0,
                 currency=payload.currency,
+                merchant_id=current_user.merchant_id,
             )
         else:
             raise HTTPException(
@@ -158,6 +185,7 @@ async def simulate_chargeback_webhook(payload: SimulateDisputeRequest, db: Sessi
 
     dispute = DisputeCase(
         dispute_id=dispute_id,
+        merchant_id=current_user.merchant_id,
         order_id=order.order_id,
         gateway_provider=payload.gateway_provider,
         reason_code=payload.reason_code,

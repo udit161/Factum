@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 class GatewayCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
-    provider: str = Field(..., pattern="^(stripe|adyen|razorpay|mock)$")
+    provider: str = Field(..., pattern="^(stripe|adyen|razorpay|paypal|mock)$")
     environment: str = Field(default="sandbox", pattern="^(sandbox|production)$")
     credentials: Dict[str, str] = Field(
         ...,

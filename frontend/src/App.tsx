@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
+import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { AnimatedNumber } from "./components/AnimatedNumber";
 import { Card3DBox } from "./components/Card3DBox";
 import { CustomCursor } from "./components/CustomCursor";
@@ -10,10 +11,10 @@ import { LoginPage } from "./components/LoginPage";
 import { ParcelCube } from "./components/ParcelCube";
 import { StarfieldBg } from "./components/StarfieldBg";
 import { WebhookSimulatorModal } from "./components/WebhookSimulatorModal";
-import { api } from "./services/api";
+import { api, setAuthToken, setUnauthorizedHandler } from "./services/api";
 import type { DisputeCase, GatewayConnector, MerchantSession, OrderRecord } from "./types";
 
-type Tab = "disputes" | "gateways";
+type Tab = "disputes" | "gateways" | "analytics";
 
 const SESSION_STORAGE_KEY = "factum_merchant_session_v2";
 
@@ -33,8 +34,11 @@ function loadStoredSession(): MerchantSession | null {
       typeof parsed.merchantId === "string" &&
       parsed.merchantId.length > 0 &&
       typeof parsed.merchantName === "string" &&
-      parsed.merchantName.length > 0
+      parsed.merchantName.length > 0 &&
+      typeof parsed.accessToken === "string" &&
+      parsed.accessToken.length > 0
     ) {
+      setAuthToken(parsed.accessToken);
       return parsed;
     }
     return null;
@@ -63,6 +67,60 @@ export default function App() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError("");
+    if (session?.accessToken === "demo-ui-preview-token") {
+      setDisputes([
+        {
+          dispute_id: "DSP-2026-1001",
+          order_id: "ORD-90412",
+          gateway_provider: "stripe",
+          reason_code: "10.4_UNAUTHORIZED",
+          reason_category: "unauthorized",
+          buyer_claim: "Cardholder claims transaction was unauthorized and never used the product.",
+          claimed_amount: 489.0,
+          currency: "USD",
+          status: "packet_ready",
+          contradiction_score: 92,
+          risk_level: "HIGH_CONTRADICTION",
+          recommended_action: "SUBMIT_REPRESENTMENT",
+          proof_flags: [
+            {
+              rule_id: "AUTH_3DS_OTP_VERIFIED",
+              category: "authentication",
+              severity: "critical",
+              contradicts_claim: true,
+              weight: 30,
+              summary: "3DS2 and OTP verified on trusted checkout session.",
+              evidence_refs: ["auth.three_ds_status", "auth.otp_verified"],
+            },
+          ],
+          collected_evidence: {
+            telemetry: {
+              checkout_ip: "73.162.x.x",
+              checkout_location: "Austin, TX, US",
+              device_fingerprint: "fp_macbook_pro_99a1c",
+              ip_matches_history: true,
+              device_matches_history: true,
+            },
+            authentication: { otp_verified: true, three_ds_status: "3ds2_verified", avs_result: "full_match", cvv_match: true },
+            fulfillment: { courier_name: "UPS Express", tracking_number: "1Z999AA10123456784", delivery_status: "delivered" },
+            post_purchase_logs: [],
+          },
+          rebuttal_narrative: "Demo UI preview: Strong contradiction verified via 3DS2, OTP, and historical device match.",
+          rebuttal_source: "deterministic_grounded",
+          agent_trace: [],
+          packet_manifest: {},
+          uploaded_evidence: [],
+          disputed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          customer_name: "Marcus Vance",
+          product_name: "ProStudio Audio Interface + Cloud DAW License",
+        },
+      ]);
+      setGateways([]);
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     try {
       const [d, g, o] = await Promise.all([api.listDisputes(), api.listGateways(), api.listOrders()]);
       setDisputes(d);
@@ -73,7 +131,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [session?.accessToken]);
 
   const handleLogin = (newSession: MerchantSession, remember: boolean) => {
     try {
@@ -88,6 +146,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    setAuthToken(newSession.accessToken);
     setSession(newSession);
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -117,6 +176,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    setAuthToken(null);
     setSelectedDispute(null);
     setSimulatorOpen(false);
     setMobileMenuOpen(false);
@@ -154,7 +214,23 @@ export default function App() {
   };
 
   useEffect(() => {
+    setUnauthorizedHandler(() => {
+      try {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setAuthToken(null);
+      setSession(null);
+      setViewState("login");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
     if (session) {
+      setAuthToken(session.accessToken);
       loadAll();
     }
   }, [session, loadAll]);
@@ -229,6 +305,17 @@ export default function App() {
               }`}
             >
               Gateways &amp; Orders ({orders.length})
+            </button>
+            <button
+              onClick={() => setTab("analytics")}
+              aria-current={tab === "analytics" ? "page" : undefined}
+              className={`relative transition-colors ${
+                tab === "analytics"
+                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
+                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
+              }`}
+            >
+              Analytics &amp; ROI
             </button>
           </nav>
 
@@ -309,6 +396,15 @@ export default function App() {
                 className="text-left text-[#F2E3E0]/70"
               >
                 Gateways &amp; Orders
+              </button>
+              <button
+                onClick={() => {
+                  setTab("analytics");
+                  setMobileMenuOpen(false);
+                }}
+                className="text-left text-[#F2E3E0]/70"
+              >
+                Analytics &amp; ROI
               </button>
             </div>
           </div>
@@ -440,7 +536,7 @@ export default function App() {
               selectedId={selectedDispute?.dispute_id || null}
               onSelect={(d) => setSelectedDispute(d)}
             />
-          ) : (
+          ) : tab === "gateways" ? (
             <GatewayOrderMonitor
               gateways={gateways}
               orders={orders}
@@ -450,6 +546,8 @@ export default function App() {
                 setSimulatorOpen(true);
               }}
             />
+          ) : (
+            <AnalyticsDashboard />
           )}
         </div>
       </main>

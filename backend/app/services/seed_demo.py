@@ -8,7 +8,8 @@ from typing import Dict
 from sqlalchemy.orm import Session
 
 from app.agents.graph import run_arbitration_pipeline
-from app.db.models import DisputeCase, GatewayConnector, OrderRecord
+from app.db.models import DisputeCase, GatewayConnector, MerchantUser, OrderRecord
+from app.security.auth import hash_password
 from app.security.crypto import EnvelopeCryptoService
 
 
@@ -16,6 +17,47 @@ def seed_demo_data(db: Session, run_pipeline: bool = True) -> Dict[str, int]:
     """Seed realistic gateways, orders, and disputes idempotently."""
     now = datetime.now(timezone.utc)
     crypto = EnvelopeCryptoService()
+
+    demo_users = [
+        {
+            "id": "usr_demo_factum",
+            "email": "ops@factum-merchant.io",
+            "merchant_id": "merch_default",
+            "merchant_name": "Factum Demo Store",
+            "role": "Lead Risk Officer",
+            "password": "factum-demo-2026",
+        },
+        {
+            "id": "usr_demo_stripe",
+            "email": "billing@stripe-merchant.io",
+            "merchant_id": "merch_default",
+            "merchant_name": "Stripe US Merchant",
+            "role": "Stripe Connected",
+            "password": "factum-demo-2026",
+        },
+        {
+            "id": "usr_demo_razorpay",
+            "email": "ops@razorpay-merchant.in",
+            "merchant_id": "merch_default",
+            "merchant_name": "Razorpay Merchant IN",
+            "role": "Razorpay Connected",
+            "password": "factum-demo-2026",
+        },
+    ]
+    for u in demo_users:
+        if not db.query(MerchantUser).filter(MerchantUser.email == u["email"]).first():
+            db.add(
+                MerchantUser(
+                    id=u["id"],
+                    email=u["email"],
+                    merchant_id=u["merchant_id"],
+                    merchant_name=u["merchant_name"],
+                    role=u["role"],
+                    password_hash=hash_password(u["password"]),
+                    is_active=True,
+                )
+            )
+    db.commit()
 
     created_gateways = 0
     created_orders = 0

@@ -21,7 +21,13 @@ os.environ["GOOGLE_API_KEY"] = ""
 
 from app.db.session import Base, SessionLocal, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.security.auth import create_jwt_token  # noqa: E402
 from app.security.crypto import EnvelopeCryptoService  # noqa: E402
+
+
+def _auth_headers() -> dict[str, str]:
+    tok = create_jwt_token("usr_demo_factum", "merch_default", "ops@factum-merchant.io", "Lead Risk Officer")
+    return {"Authorization": f"Bearer {tok}"}
 from app.security.webhook_auth import compute_webhook_signature, verify_webhook_signature  # noqa: E402
 from app.services.seed_demo import seed_demo_data  # noqa: E402
 
@@ -60,7 +66,7 @@ def test_webhook_hmac_verification():
 
     async def _run_tampered():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             res = await client.post(
                 "/api/v1/disputes/webhook",
@@ -75,7 +81,7 @@ def test_webhook_hmac_verification():
 def test_unauthorized_claim_contradicted_by_ip_device_otp_and_usage():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             res = await client.get("/api/v1/disputes/DSP-2026-1001")
             assert res.status_code == 200
@@ -99,7 +105,7 @@ def test_unauthorized_claim_contradicted_by_ip_device_otp_and_usage():
 def test_item_not_received_contradicted_by_delivery_and_usage():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             res = await client.get("/api/v1/disputes/DSP-2026-1002")
             assert res.status_code == 200
@@ -117,7 +123,7 @@ def test_item_not_received_contradicted_by_delivery_and_usage():
 def test_sparse_missing_evidence_no_fabricated_facts():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             res = await client.get("/api/v1/disputes/DSP-2026-1003")
             assert res.status_code == 200
@@ -143,7 +149,7 @@ def test_sparse_missing_evidence_no_fabricated_facts():
 def test_simulate_auto_seeded_webhook_and_export_packets():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             sim_res = await client.post(
                 "/api/v1/simulator/dispute",
@@ -282,7 +288,7 @@ def test_execute_dispute_arbitration_persists_db_and_packet_record(tmp_path):
 def test_api_v2_routes_idempotency_rerun_and_packet_stream():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             # 1. /api/webhooks/disputes HMAC + idempotency
             payload = json.dumps(

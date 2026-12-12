@@ -113,10 +113,58 @@ export interface DisputeCase {
   rebuttal_source: string;
   agent_trace: AgentTraceStep[];
   packet_manifest: Record<string, unknown>;
+  uploaded_evidence?: Array<{
+    artifact_id: string;
+    filename: string;
+    content_type: string;
+    evidence_type: string;
+    description: string;
+    size_bytes: number;
+    sha256: string;
+    uploaded_at: string;
+  }>;
+  submitted_at?: string | null;
+  outcome_status?: "WON" | "LOST" | "EXPIRED" | string | null;
+  outcome_notes?: string;
+  outcome_recorded_at?: string | null;
   disputed_at: string;
   updated_at: string;
   customer_name?: string | null;
   product_name?: string | null;
+}
+
+export interface AnalyticsSummary {
+  merchant_id: string;
+  total_disputes: number;
+  total_claimed_amount: number;
+  total_recovered_revenue: number;
+  overall_win_rate: number;
+  avg_arbitration_turnaround_seconds: number;
+  outcomes: {
+    won: number;
+    lost: number;
+    expired: number;
+    submitted: number;
+    open: number;
+  };
+  win_rate_by_reason_code: Array<{
+    reason_code: string;
+    total: number;
+    won: number;
+    lost: number;
+    expired: number;
+    win_rate: number;
+    recovered_amount: number;
+  }>;
+  rule_calibration: Array<{
+    rule_id: string;
+    total_fired: number;
+    won_count: number;
+    lost_count: number;
+    win_rate: number;
+    avg_weight: number;
+    suggested_weight_delta: number;
+  }>;
 }
 
 export interface SimulateDisputeInput {
@@ -133,8 +181,25 @@ export interface MerchantSession {
   merchantName: string;
   merchantId: string;
   role: string;
+  accessToken: string;
+  refreshToken?: string;
   gatewayProvider?: "stripe" | "razorpay" | "direct";
   authenticatedAt: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user: {
+    id: string;
+    email: string;
+    merchant_id: string;
+    merchant_name: string;
+    role: string;
+    is_active: boolean;
+  };
 }
 
 export interface ConnectGatewayInput {

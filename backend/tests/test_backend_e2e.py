@@ -21,7 +21,13 @@ os.environ["GOOGLE_API_KEY"] = ""
 from app.db.models import DisputeCase, RepresentmentPacketRecord  # noqa: E402
 from app.db.session import Base, SessionLocal, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.security.auth import create_jwt_token  # noqa: E402
 from app.security.crypto import decrypt_gateway_credentials, encrypt_gateway_credentials  # noqa: E402
+
+
+def _auth_headers() -> dict[str, str]:
+    tok = create_jwt_token("usr_demo_factum", "merch_default", "ops@factum-merchant.io", "Lead Risk Officer")
+    return {"Authorization": f"Bearer {tok}"}
 from app.security.webhook_auth import compute_webhook_signature  # noqa: E402
 from app.services.seed_demo import seed_demo_data  # noqa: E402
 
@@ -49,7 +55,7 @@ def test_health_ready_crypto_and_masked_gateway_list():
 
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             health = await client.get("/health")
             assert health.status_code == 200
@@ -83,7 +89,7 @@ def test_health_ready_crypto_and_masked_gateway_list():
 def test_webhook_hmac_signatures_and_idempotency():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             payload = json.dumps(
                 {
@@ -135,7 +141,7 @@ def test_webhook_hmac_signatures_and_idempotency():
 def test_simulator_end_to_end_persistence_and_packet_exports():
     async def _run():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             seed_res = await client.post("/api/simulator/seed")
             assert seed_res.status_code == 200

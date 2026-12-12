@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import DisputeCase, GatewayConnector, OrderRecord
 from app.schemas.dispute import EvidenceBundle
+from app.services.gateway_adapters import get_gateway_adapter
 
 
 def normalize_utc_iso(value: datetime | str | None) -> Optional[str]:
@@ -109,6 +110,12 @@ def collect_order_evidence(
         dispute = db.query(DisputeCase).filter(DisputeCase.dispute_id == dispute_id).first()
 
     gateway = db.query(GatewayConnector).filter(GatewayConnector.id == order.gateway_id).first()
+    gateway_metadata: Dict[str, Any] = {}
+    if gateway is not None:
+        try:
+            gateway_metadata = get_gateway_adapter(gateway.provider).fetch_order_metadata(gateway, order.order_id)
+        except Exception:
+            gateway_metadata = {"source": "adapter_error"}
     delivery_proof = order.delivery_proof or {}
 
     ip_match = order.checkout_ip in (order.historical_ips or [])
@@ -201,6 +208,7 @@ def collect_order_evidence(
         "dispute_id": dispute.dispute_id if dispute else dispute_id,
         "gateway_id": order.gateway_id,
         "gateway_reference": f"{gateway.provider if gateway else 'unknown'}:{order.gateway_id}",
+        "gateway_metadata": gateway_metadata,
         "evidence_sources": evidence_sources,
         "customer": {
             "customer_id": order.customer_id,

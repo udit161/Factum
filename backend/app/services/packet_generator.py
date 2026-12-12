@@ -20,7 +20,7 @@ try:
     from reportlab.lib.pagesizes import LETTER
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     REPORTLAB_AVAILABLE = True
 except ImportError:  # pragma: no cover
@@ -79,7 +79,9 @@ def build_packet_manifest(
             "fulfillment": evidence.get("fulfillment", {}),
             "post_purchase_logs": evidence.get("post_purchase_logs", []),
             "evidence_sources": evidence.get("evidence_sources", {}),
+            "uploaded_evidence": dispute.uploaded_evidence or [],
         },
+        "uploaded_evidence": dispute.uploaded_evidence or [],
         "executive_summary": draft.executive_summary if draft else "",
         "rebuttal_narrative": dispute.rebuttal_narrative,
         "rebuttal_source": dispute.rebuttal_source,
@@ -309,6 +311,45 @@ def generate_representment_pdf(manifest: Dict[str, Any]) -> bytes:
             story.append(Paragraph(f"• {escape(str(item))}", body_style))
     else:
         story.append(Paragraph("• None — all primary telemetry, auth, fulfillment, and usage signals present.", body_style))
+
+    # Uploaded Merchant Evidence Artifacts
+    uploaded = manifest.get("uploaded_evidence") or []
+    if uploaded:
+        story.append(Paragraph("7. Merchant Uploaded Evidence Artifacts", h2_style))
+        upload_rows = [["Type", "Filename", "SHA-256 (prefix)", "Description"]]
+        for art in uploaded:
+            upload_rows.append(
+                [
+                    str(art.get("evidence_type", "other")),
+                    Paragraph(escape(str(art.get("filename", ""))), body_style),
+                    str(art.get("sha256", ""))[:16],
+                    Paragraph(escape(str(art.get("description", ""))), body_style),
+                ]
+            )
+        upload_table = Table(upload_rows, colWidths=[1.1 * inch, 2.0 * inch, 1.3 * inch, 2.7 * inch])
+        upload_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E293B")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                    ("PADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        story.append(upload_table)
+        for art in uploaded:
+            file_path = art.get("storage_path")
+            ctype = str(art.get("content_type", "")).lower()
+            if file_path and Path(file_path).exists() and ctype.startswith("image/"):
+                try:
+                    story.append(Spacer(1, 6))
+                    story.append(Paragraph(f"Exhibit: {escape(str(art.get('filename', 'image')))}", body_style))
+                    story.append(RLImage(str(file_path), width=4.5 * inch, height=2.5 * inch, kind="proportional"))
+                except Exception:
+                    pass
 
     doc.build(story)
     return buffer.getvalue()

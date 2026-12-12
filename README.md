@@ -39,13 +39,26 @@ npm run dev
 ```
 Open `http://localhost:5173`.
 
-### 4. Docker Compose (PostgreSQL + Redis + Backend + Frontend)
+### 4. Docker Compose (PostgreSQL + Redis + Kafka + Backend + Frontend)
 ```bash
 docker compose up --build
 ```
+This boots the full stack:
+- **PostgreSQL (`postgres`)** for persistent relational storage
+- **Redis (`redis`)** for `/ready` health checks, webhook idempotency caching, sliding-window rate limiting, and async job queuing
+- **Apache Kafka (`kafka`)** in KRaft mode for event-driven dispute ingestion (`disputes.opened`, `evidence.collected`, `rebuttals.drafted`, `disputes.dlq`)
+- **Backend (`backend`)** FastAPI + LangGraph + Gemini arbitration service on `http://localhost:8000`
+- **Frontend (`frontend`)** React + Vite SPA on `http://localhost:5173`
 
 ## Running Tests
 ```bash
+# Backend
 cd backend
 pytest -v
+
+# Frontend
+cd frontend
+npm run lint
+npm run test
+npm run build
 ```

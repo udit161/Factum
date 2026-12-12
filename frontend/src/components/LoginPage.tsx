@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Terminal } from "lucide-react";
 import { ParcelCube } from "./ParcelCube";
 import { StarfieldBg } from "./StarfieldBg";
-import type { MerchantSession } from "../types";
+import { api } from "../services/api";
+import type { AuthTokenResponse, MerchantSession } from "../types";
 
 interface LoginPageProps {
   onLogin: (session: MerchantSession, remember: boolean) => void;
@@ -24,6 +25,8 @@ function deriveMerchantFromEmail(email: string): { merchantName: string; merchan
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [merchantName, setMerchantName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -49,6 +52,20 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
   const resetCardTilt = () => setTilt({ rx: 3, ry: -5 });
 
+  const toSession = (
+    res: AuthTokenResponse,
+    gatewayProvider?: "stripe" | "razorpay" | "direct"
+  ): MerchantSession => ({
+    email: res.user.email,
+    merchantName: res.user.merchant_name,
+    merchantId: res.user.merchant_id,
+    role: res.user.role,
+    accessToken: res.access_token,
+    refreshToken: res.refresh_token,
+    gatewayProvider,
+    authenticatedAt: new Date().toISOString(),
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -64,67 +81,57 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     }
 
     setSubmitting(true);
-    // Brief deterministic transition so button state is perceptible
-    await new Promise((r) => setTimeout(r, 220));
-
-    const { merchantName, merchantId } = deriveMerchantFromEmail(trimmedEmail);
-    onLogin(
-      {
-        email: trimmedEmail,
-        merchantName,
-        merchantId,
-        role: "Merchant Arbitrator",
-        authenticatedAt: new Date().toISOString(),
-      },
-      remember
-    );
+    try {
+      const derived = deriveMerchantFromEmail(trimmedEmail);
+      const res =
+        mode === "register"
+          ? await api.register({
+              email: trimmedEmail,
+              password,
+              merchant_name: merchantName.trim() || derived.merchantName,
+            })
+          : await api.login(trimmedEmail, password);
+      onLogin(toSession(res, "direct"), remember);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+      setSubmitting(false);
+    }
   };
 
   const handleDemoLogin = async () => {
     setError("");
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 180));
-    onLogin(
-      {
-        email: "ops@factum-merchant.io",
-        merchantName: "Factum Demo Store",
-        merchantId: "MRC-8841-US",
-        role: "Lead Risk Officer",
-        gatewayProvider: "direct",
-        authenticatedAt: new Date().toISOString(),
-      },
-      remember
-    );
+    try {
+      const res = await api.login("ops@factum-merchant.io", "factum-demo-2026");
+      onLogin(toSession(res, "direct"), remember);
+    } catch {
+      // Allow entering the Demo Merchant Workspace for UI enhancement even when the backend is offline
+      onLogin(
+        {
+          email: "ops@factum-merchant.io",
+          merchantName: "Factum Demo Store",
+          merchantId: "merch_default",
+          role: "Lead Risk Officer (UI Demo)",
+          accessToken: "demo-ui-preview-token",
+          gatewayProvider: "direct",
+          authenticatedAt: new Date().toISOString(),
+        },
+        remember
+      );
+    }
   };
 
   const handleGatewayLogin = async (provider: "stripe" | "razorpay") => {
     setError("");
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 200));
-    if (provider === "stripe") {
-      onLogin(
-        {
-          email: "billing@stripe-merchant.io",
-          merchantName: "Stripe US Merchant",
-          merchantId: "acct_1Factum9823",
-          role: "Stripe Connected",
-          gatewayProvider: "stripe",
-          authenticatedAt: new Date().toISOString(),
-        },
-        remember
-      );
-    } else {
-      onLogin(
-        {
-          email: "ops@razorpay-merchant.in",
-          merchantName: "Razorpay Merchant IN",
-          merchantId: "merch_RzpFactum01",
-          role: "Razorpay Connected",
-          gatewayProvider: "razorpay",
-          authenticatedAt: new Date().toISOString(),
-        },
-        remember
-      );
+    try {
+      const emailForProvider =
+        provider === "stripe" ? "billing@stripe-merchant.io" : "ops@razorpay-merchant.in";
+      const res = await api.login(emailForProvider, "factum-demo-2026");
+      onLogin(toSession(res, provider), remember);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gateway sign-in failed.");
+      setSubmitting(false);
     }
   };
 
@@ -250,11 +257,39 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               <div className="bb-dots flex items-center justify-between border-b border-[var(--hair)] px-6 py-4">
                 <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F2E3E0]">
                   <ShieldCheck className="h-4 w-4 text-[#F2E3E0]/80" />
-                  <span>Evidence Vault // Sign In</span>
+                  <span>Evidence Vault // {mode === "login" ? "Sign In" : "Register"}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode((m) => (m === "login" ? "register" : "login"));
+                    setError("");
+                  }}
+                  className="text-[11px] uppercase tracking-[0.1em] text-[#F2E3E0]/70 underline-offset-4 hover:text-[#F2E3E0] hover:underline"
+                >
+                  {mode === "login" ? "Create account" : "Back to sign in"}
+                </button>
               </div>
 
               <form onSubmit={handleSubmit} noValidate className="space-y-4 p-6">
+                {mode === "register" && (
+                  <div>
+                    <label
+                      htmlFor="merchant-name"
+                      className="block text-[11px] uppercase tracking-[0.12em] text-[#F2E3E0]/65"
+                    >
+                      Merchant Store Name
+                    </label>
+                    <input
+                      id="merchant-name"
+                      type="text"
+                      value={merchantName}
+                      onChange={(e) => setMerchantName(e.target.value)}
+                      placeholder="Acme Commerce Inc."
+                      className="bb-3d-input mt-1.5 w-full border border-[var(--hair)] bg-[#0c0302] px-3 py-2.5 text-sm text-[#F2E3E0] placeholder:text-[#F2E3E0]/35 focus:border-[#F2E3E0]/60 focus:outline-none"
+                    />
+                  </div>
+                )}
                 <div>
                   <label
                     htmlFor="merchant-email"

@@ -22,11 +22,18 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./arbitrate_ai.db"
     REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_REQUIRED: bool = False
+    REDIS_QUEUE_ENABLED: bool = True
+    WEBHOOK_RATE_LIMIT_PER_MIN: int = 60
+    SIMULATOR_RATE_LIMIT_PER_MIN: int = 30
 
     # Security & Encryption
     GATEWAY_MASTER_KEY: str = "dev-only-32-byte-master-key-change-me!"
     ENCRYPTION_MASTER_KEY: str = ""
     WEBHOOK_HMAC_SECRET: str = "whsec_dev_arbitrate_ai_secret_key"
+    JWT_SECRET_KEY: str = ""
+    JWT_ACCESS_EXPIRE_MINUTES: int = 120
+    JWT_REFRESH_EXPIRE_MINUTES: int = 10080
 
     # Gemini AI
     GOOGLE_API_KEY: str = ""
@@ -54,6 +61,19 @@ class Settings(BaseSettings):
     def model_post_init(self, __context) -> None:
         if not self.ENCRYPTION_MASTER_KEY:
             self.ENCRYPTION_MASTER_KEY = self.GATEWAY_MASTER_KEY
+        if not self.JWT_SECRET_KEY:
+            self.JWT_SECRET_KEY = "dev-only-jwt-secret-change-me!"
+
+        if self.ENVIRONMENT.strip().lower() == "production":
+            dev_defaults = {
+                "ENCRYPTION_MASTER_KEY": "dev-only-32-byte-master-key-change-me!",
+                "GATEWAY_MASTER_KEY": "dev-only-32-byte-master-key-change-me!",
+                "JWT_SECRET_KEY": "dev-only-jwt-secret-change-me!",
+                "WEBHOOK_HMAC_SECRET": "whsec_dev_arbitrate_ai_secret_key",
+            }
+            for field_name, default_val in dev_defaults.items():
+                if getattr(self, field_name) == default_val:
+                    raise ValueError(f"{field_name} must be overridden in production environment")
 
     @property
     def allowed_origins_list(self) -> List[str]:

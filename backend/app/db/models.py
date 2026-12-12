@@ -15,6 +15,21 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class MerchantUser(Base):
+    """Authenticated merchant account for JWT auth and multi-tenant scoping."""
+
+    __tablename__ = "merchant_users"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    email: Mapped[str] = mapped_column(String(180), unique=True, index=True, nullable=False)
+    merchant_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    merchant_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    role: Mapped[str] = mapped_column(String(64), default="Merchant Arbitrator")
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class GatewayConnector(Base):
     """Connected merchant payment gateway with AES-256-GCM encrypted credentials."""
 
@@ -43,6 +58,7 @@ class OrderRecord(Base):
     __tablename__ = "order_records"
 
     order_id: Mapped[str] = mapped_column(String(64), primary_key=True, unique=True, index=True)
+    merchant_id: Mapped[str] = mapped_column(String(64), default="merch_default", index=True)
     gateway_id: Mapped[str] = mapped_column(ForeignKey("gateway_connectors.id"), nullable=False)
     customer_id: Mapped[str] = mapped_column(String(64), nullable=False)
     customer_name: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -94,6 +110,7 @@ class DisputeCase(Base):
     __tablename__ = "dispute_cases"
 
     dispute_id: Mapped[str] = mapped_column(String(64), primary_key=True, unique=True)
+    merchant_id: Mapped[str] = mapped_column(String(64), default="merch_default", index=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True, index=True, nullable=True)
     order_id: Mapped[str] = mapped_column(ForeignKey("order_records.order_id"), nullable=False)
     gateway_provider: Mapped[str] = mapped_column(String(64), default="mock")
@@ -117,12 +134,33 @@ class DisputeCase(Base):
     agent_trace: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     agent_trace_json: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
     packet_manifest: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    uploaded_evidence: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    outcome_status: Mapped[str | None] = mapped_column(String(32), nullable=True)  # WON, LOST, EXPIRED
+    outcome_notes: Mapped[str] = mapped_column(Text, default="")
+    outcome_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     disputed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     order: Mapped["OrderRecord"] = relationship(back_populates="disputes")
     packets: Mapped[List["RepresentmentPacketRecord"]] = relationship(back_populates="dispute")
+
+
+class RuleCalibrationLog(Base):
+    """Logs which contradiction rules fired on WON/LOST/EXPIRED disputes for weight calibration."""
+
+    __tablename__ = "rule_calibration_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    dispute_id: Mapped[str] = mapped_column(ForeignKey("dispute_cases.dispute_id"), nullable=False, index=True)
+    merchant_id: Mapped[str] = mapped_column(String(64), default="merch_default", index=True)
+    rule_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    rule_weight: Mapped[int] = mapped_column(Integer, default=0)
+    contradicts_claim: Mapped[bool] = mapped_column(Boolean, default=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)  # WON, LOST, EXPIRED
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class RepresentmentPacketRecord(Base):

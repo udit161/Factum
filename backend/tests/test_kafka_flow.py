@@ -27,7 +27,13 @@ from app.messaging.producer import KafkaEventProducer  # noqa: E402
 from app.schemas.dispute import ContradictionReport, DisputeInput  # noqa: E402
 from app.schemas.events import DeadLetterEvent, DisputeEventEnvelope  # noqa: E402
 from app.schemas.packet import RebuttalDraft, RepresentmentPacket  # noqa: E402
+from app.security.auth import create_jwt_token  # noqa: E402
 from app.services.seed_demo import seed_demo_data  # noqa: E402
+
+
+def _auth_headers() -> dict[str, str]:
+    tok = create_jwt_token("usr_demo_factum", "merch_default", "ops@factum-merchant.io", "Lead Risk Officer")
+    return {"Authorization": f"Bearer {tok}"}
 
 
 class FakeAIOKafkaProducer:
@@ -240,7 +246,7 @@ def test_simulator_returns_event_tracking_with_kafka_disabled():
         settings = get_settings()
         assert settings.KAFKA_ENABLED is False
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", headers=_auth_headers()
         ) as client:
             res = await client.post(
                 "/api/v1/simulator/dispute",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, FileJson, RefreshCw, X } from "lucide-react";
+import { CheckCircle2, Download, FileJson, RefreshCw, Send, Upload, X } from "lucide-react";
 import { api } from "../services/api";
 import type { DisputeCase } from "../types";
 
@@ -11,6 +11,13 @@ interface DisputeDetailDrawerProps {
 
 export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDetailDrawerProps) {
   const [rerunning, setRerunning] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [recordingOutcome, setRecordingOutcome] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [evidenceType, setEvidenceType] = useState("pod_pdf");
+  const [evidenceDesc, setEvidenceDesc] = useState("");
+  const [outcomeNotes, setOutcomeNotes] = useState("");
+  const [actionError, setActionError] = useState("");
 
   if (!dispute) return null;
 
@@ -18,14 +25,61 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
   const auth = dispute.collected_evidence?.authentication || {};
   const fulfillment = dispute.collected_evidence?.fulfillment || {};
   const postLogs = dispute.collected_evidence?.post_purchase_logs || [];
+  const uploadedEvidence = dispute.uploaded_evidence || [];
 
   const handleRerun = async () => {
     setRerunning(true);
+    setActionError("");
     try {
       const updated = await api.rerunArbitration(dispute.dispute_id);
       onUpdated(updated);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to re-run arbitration");
     } finally {
       setRerunning(false);
+    }
+  };
+
+  const handleUploadEvidence = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setActionError("");
+    try {
+      const updated = await api.uploadEvidence(dispute.dispute_id, file, evidenceType, evidenceDesc);
+      setEvidenceDesc("");
+      onUpdated(updated);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Evidence upload failed");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSubmitRepresentment = async () => {
+    setSubmitting(true);
+    setActionError("");
+    try {
+      const updated = await api.submitRepresentment(dispute.dispute_id, outcomeNotes);
+      onUpdated(updated);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to submit representment");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRecordOutcome = async (outcome: "WON" | "LOST" | "EXPIRED") => {
+    setRecordingOutcome(true);
+    setActionError("");
+    try {
+      const updated = await api.recordOutcome(dispute.dispute_id, outcome, outcomeNotes);
+      onUpdated(updated);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to record outcome");
+    } finally {
+      setRecordingOutcome(false);
     }
   };
 
@@ -63,24 +117,22 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
               <RefreshCw className={`h-3.5 w-3.5 ${rerunning ? "animate-spin" : ""}`} />
               <span>Re-run</span>
             </button>
-            <a
-              href={api.getPacketJsonUrl(dispute.dispute_id)}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={() => api.downloadPacket(dispute.dispute_id, "json")}
               className="bb-btn"
             >
               <FileJson className="h-3.5 w-3.5" />
               <span>JSON</span>
-            </a>
-            <a
-              href={api.getPacketPdfUrl(dispute.dispute_id)}
-              target="_blank"
-              rel="noreferrer"
+            </button>
+            <button
+              type="button"
+              onClick={() => api.downloadPacket(dispute.dispute_id, "pdf")}
               className="bb-btn bb-btn--solid"
             >
               <Download className="h-3.5 w-3.5" />
               <span>PDF Packet</span>
-            </a>
+            </button>
             <button
               onClick={onClose}
               className="ml-1 border border-[var(--hair)] p-2 text-[#F2E3E0]/70 hover:border-[#F2E3E0] hover:text-[#F2E3E0]"
@@ -245,6 +297,131 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
             <pre className="mt-3 whitespace-pre-wrap border border-[var(--hair)] bg-[#0c0302] p-4 font-sans text-xs leading-relaxed text-[#F2E3E0]/85">
               {dispute.rebuttal_narrative}
             </pre>
+          </div>
+
+          {actionError && (
+            <div className="border border-[#ff4d3d]/60 bg-[#ff4d3d]/10 px-4 py-2 text-xs text-[#ff4d3d]">
+              {actionError}
+            </div>
+          )}
+
+          {/* Merchant Evidence File Uploads */}
+          <div className="bb-card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/60">
+                Merchant Evidence Artifacts ({uploadedEvidence.length})
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Evidence type"
+                  value={evidenceType}
+                  onChange={(e) => setEvidenceType(e.target.value)}
+                  className="border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0]"
+                >
+                  <option value="pod_pdf">Carrier POD PDF</option>
+                  <option value="chat_transcript">Support Chat Transcript</option>
+                  <option value="screenshot">Screenshot / App Log</option>
+                  <option value="other">Other Supporting Doc</option>
+                </select>
+                <input
+                  type="text"
+                  value={evidenceDesc}
+                  onChange={(e) => setEvidenceDesc(e.target.value)}
+                  placeholder="Optional artifact note"
+                  className="border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
+                />
+                <label className="bb-btn cursor-pointer">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{uploading ? "Uploading..." : "Upload Evidence"}</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={handleUploadEvidence}
+                    disabled={uploading}
+                  />
+                </label>
+              </div>
+            </div>
+            {uploadedEvidence.length > 0 ? (
+              <div className="mt-3 space-y-2">
+                {uploadedEvidence.map((art) => (
+                  <div
+                    key={art.artifact_id}
+                    className="flex items-center justify-between border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono text-[#F2E3E0]">{art.filename}</span>
+                      <span className="ml-2 border border-[var(--hair)] px-1.5 py-0.5 font-mono text-[10px] text-[#F2E3E0]/70">
+                        {art.evidence_type}
+                      </span>
+                      {art.description && <p className="mt-0.5 text-[11px] text-[#F2E3E0]/60">{art.description}</p>}
+                    </div>
+                    <span className="font-mono text-[10px] text-[#F2E3E0]/50">
+                      {(art.size_bytes / 1024).toFixed(1)} KB
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-[#F2E3E0]/50">
+                Attach carrier Proof of Delivery PDFs, support transcripts, or screenshots to embed into the PDF packet.
+              </p>
+            )}
+          </div>
+
+          {/* Closed-Loop Representment Submission & Outcome Tracking */}
+          <div className="bb-card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/60">
+                Representment Submission & Bank Outcome
+              </h3>
+              <span className="border border-[var(--hair)] bg-[#1a0805] px-2 py-0.5 font-mono text-[10px] text-[#F2E3E0]/80">
+                STATUS: {dispute.outcome_status || dispute.status.toUpperCase()}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={outcomeNotes}
+                onChange={(e) => setOutcomeNotes(e.target.value)}
+                placeholder="Submission reference or bank decision notes..."
+                className="min-w-[240px] flex-1 border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
+              />
+              <button
+                type="button"
+                onClick={handleSubmitRepresentment}
+                disabled={submitting}
+                className="bb-btn bb-btn--solid disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{submitting ? "Submitting..." : "Submit Representment"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("WON")}
+                disabled={recordingOutcome}
+                className="bb-btn border-emerald-400/50 text-emerald-300 hover:border-emerald-300 disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Mark WON</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("LOST")}
+                disabled={recordingOutcome}
+                className="bb-btn border-[#ff4d3d]/50 text-[#ff4d3d] hover:border-[#ff4d3d] disabled:opacity-50"
+              >
+                <span>Mark LOST</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("EXPIRED")}
+                disabled={recordingOutcome}
+                className="bb-btn disabled:opacity-50"
+              >
+                <span>Mark EXPIRED</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

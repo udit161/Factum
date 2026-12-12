@@ -111,6 +111,11 @@ class DisputeRead(BaseModel):
     rebuttal_source: str
     agent_trace: List[Dict[str, Any]]
     packet_manifest: Dict[str, Any]
+    uploaded_evidence: List[Dict[str, Any]] = Field(default_factory=list)
+    submitted_at: Optional[datetime] = None
+    outcome_status: Optional[str] = None
+    outcome_notes: str = ""
+    outcome_recorded_at: Optional[datetime] = None
     disputed_at: datetime
     updated_at: datetime
     customer_name: Optional[str] = None
@@ -119,3 +124,13 @@ class DisputeRead(BaseModel):
     event_status: Optional[str] = None
 
     model_config = {"from_attributes": True}
+
+
+class OutcomeUpdateRequest(BaseModel):
+    outcome: str = Field(..., pattern="^(WON|LOST|EXPIRED)$")
+    notes: str = ""
+
+
+class SubmitRepresentmentRequest(BaseModel):
+    gateway_id: Optional[str] = None
+    notes: str = ""
