@@ -30,8 +30,8 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#0c0302]/80 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-4xl flex-col border-l border-[var(--hair)] bg-[#0c0302]">
+    <div className="bb-animate-backdrop fixed inset-0 z-50 flex justify-end bg-[#0c0302]/80 backdrop-blur-xs">
+      <div className="bb-animate-drawer flex h-full w-full max-w-4xl flex-col border-l border-[var(--hair)] bg-[#0c0302]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hair)] bg-[#1a0805] px-6 py-4">
           <div>
@@ -102,7 +102,7 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
               <i className="bb-corner bb-corner--bl" aria-hidden="true" />
               <i className="bb-corner bb-corner--br" aria-hidden="true" />
               <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#ff4d3d]">
-                <span className="h-1.5 w-1.5 bg-[#ff4d3d]" />
+                <span className="bb-alert-dot h-1.5 w-1.5 rounded-full bg-[#ff4d3d]" />
                 <span>Cardholder Dispute Claim</span>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[#F2E3E0]/90">{dispute.buyer_claim}</p>
@@ -127,7 +127,7 @@ export function DisputeDetailDrawer({ dispute, onClose, onUpdated }: DisputeDeta
               <i className="bb-corner bb-corner--bl" aria-hidden="true" />
               <i className="bb-corner bb-corner--br" aria-hidden="true" />
               <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]">
-                <span className="h-1.5 w-1.5 bg-[#F2E3E0]" />
+                <span className="bb-live-dot h-1.5 w-1.5 rounded-full bg-[#F2E3E0]" />
                 <span>Aggregated Merchant Evidence</span>
               </div>
               <div className="mt-3 space-y-2.5 text-xs text-[#F2E3E0]/80">

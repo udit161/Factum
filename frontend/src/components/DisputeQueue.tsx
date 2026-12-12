@@ -131,7 +131,7 @@ export function DisputeQueue({ disputes, selectedId, onSelect }: DisputeQueuePro
                 No disputes match the selected filters.
               </div>
             ) : (
-              filtered.map((d) => {
+              filtered.map((d, idx) => {
                 const isSelected = selectedId === d.dispute_id;
                 const triggeredCount = d.proof_flags.filter((f) => f.contradicts_claim).length;
                 return (
@@ -146,7 +146,8 @@ export function DisputeQueue({ disputes, selectedId, onSelect }: DisputeQueuePro
                         onSelect(d);
                       }
                     }}
-                    className={`grid cursor-pointer grid-cols-1 items-center gap-4 rounded-xl border px-4 py-4 shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805] lg:grid-cols-[1.15fr_1.25fr_1.1fr_0.85fr_1.1fr_1.15fr_0.7fr] ${
+                    style={{ animationDelay: `${Math.min(idx * 55, 360)}ms` }}
+                    className={`bb-animate-fade-up bb-spotlight grid cursor-pointer grid-cols-1 items-center gap-4 rounded-xl border px-4 py-4 shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805] lg:grid-cols-[1.15fr_1.25fr_1.1fr_0.85fr_1.1fr_1.15fr_0.7fr] ${
                       isSelected
                         ? "border-[#F2E3E0]/65 bg-[#F2E3E0]/[0.08]"
                         : "border-[var(--hair)] bg-[#0c0302]/85"
@@ -186,9 +187,9 @@ export function DisputeQueue({ disputes, selectedId, onSelect }: DisputeQueuePro
                     {/* Contradiction */}
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <div className="h-[2px] w-24 rounded-full bg-[#F2E3E0]/15">
+                        <div className="h-[2px] w-24 overflow-hidden rounded-full bg-[#F2E3E0]/15">
                           <div
-                            className={`h-full rounded-full transition-all ${scoreBarColor(d.contradiction_score)}`}
+                            className={`bb-bar-animate h-full rounded-full transition-all ${scoreBarColor(d.contradiction_score)}`}
                             style={{ width: `${d.contradiction_score}%` }}
                           />
                         </div>

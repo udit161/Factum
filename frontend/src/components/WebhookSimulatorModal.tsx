@@ -76,8 +76,8 @@ export function WebhookSimulatorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c0302]/80 p-4 backdrop-blur-xs">
-      <div className="bb-card w-full max-w-lg bg-[#1a0805]">
+    <div className="bb-animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#0c0302]/80 p-4 backdrop-blur-xs">
+      <div className="bb-card bb-animate-modal w-full max-w-lg bg-[#1a0805]">
         <i className="bb-corner bb-corner--tl" aria-hidden="true" />
         <i className="bb-corner bb-corner--tr" aria-hidden="true" />
         <i className="bb-corner bb-corner--bl" aria-hidden="true" />

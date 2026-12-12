@@ -88,7 +88,7 @@ export function GatewayOrderMonitor({
               {showAdd && (
                 <form
                   onSubmit={handleConnect}
-                  className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-[var(--hair)] bg-[#0c0302]/90 p-4 md:grid-cols-5"
+                  className="bb-animate-fade-up mb-5 grid grid-cols-1 gap-3 rounded-xl border border-[var(--hair)] bg-[#0c0302]/90 p-4 md:grid-cols-5"
                 >
                   <input
                     type="text"
@@ -145,10 +145,11 @@ export function GatewayOrderMonitor({
               )}
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {gateways.map((gw) => (
+                {gateways.map((gw, idx) => (
                   <div
                     key={gw.id}
-                    className="rounded-xl border border-[var(--hair)] bg-[#0c0302]/85 p-4 shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805]"
+                    style={{ animationDelay: `${Math.min(idx * 60, 300)}ms` }}
+                    className="bb-animate-fade-up bb-spotlight rounded-xl border border-[var(--hair)] bg-[#0c0302]/85 p-4 shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -221,10 +222,11 @@ export function GatewayOrderMonitor({
 
             {/* Separate Rounded Order Cards */}
             <div className="space-y-3 p-4">
-              {orders.map((o) => (
+              {orders.map((o, idx) => (
                 <div
                   key={o.order_id}
-                  className="grid grid-cols-1 items-center gap-4 rounded-xl border border-[var(--hair)] bg-[#0c0302]/85 px-4 py-4 text-xs shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805] lg:grid-cols-[0.95fr_1.35fr_1.15fr_0.95fr_1.15fr_0.85fr_0.8fr]"
+                  style={{ animationDelay: `${Math.min(idx * 55, 360)}ms` }}
+                  className="bb-animate-fade-up bb-spotlight grid grid-cols-1 items-center gap-4 rounded-xl border border-[var(--hair)] bg-[#0c0302]/85 px-4 py-4 text-xs shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F2E3E0]/45 hover:bg-[#1a0805] lg:grid-cols-[0.95fr_1.35fr_1.15fr_0.95fr_1.15fr_0.85fr_0.8fr]"
                 >
                   <div>
                     <div className="font-mono font-medium text-[#F2E3E0]">{o.order_id}</div>

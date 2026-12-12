@@ -1,16 +1,30 @@
+import { useState } from "react";
+
 interface ParcelCubeProps {
   scale?: number;
 }
 
 export function ParcelCube({ scale = 1 }: ParcelCubeProps) {
+  const [boosted, setBoosted] = useState(false);
+
+  const handleTrigger = () => {
+    setBoosted(true);
+    window.setTimeout(() => setBoosted(false), 1200);
+  };
+
   return (
     <div
-      className="hidden sm:block"
+      className="hidden cursor-pointer select-none sm:block"
       style={scale !== 1 ? { transform: `scale(${scale})`, marginRight: "44px" } : undefined}
+      onClick={handleTrigger}
+      title="Factum 3D Evidence Cube"
       aria-hidden="true"
     >
       <div className="bb-cube-wrap">
-      <div className="bb-cube">
+      <div
+        className="bb-cube"
+        style={boosted ? { animationDuration: "2.4s" } : undefined}
+      >
         {/* 3D Hologram "?" suspended inside the parcel box */}
         <div className="bb-holo-core">
           <div className="bb-holo-plane bb-holo-plane--a">?</div>

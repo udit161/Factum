@@ -32,11 +32,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState("");
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [tilt, setTilt] = useState({ rx: 3, ry: -5 });
+  const [spot, setSpot] = useState({ x: "50%", y: "50%" });
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setSpot({ x: `${px.toFixed(1)}%`, y: `${py.toFixed(1)}%` });
     setTilt({
       rx: Number((-ny * 6).toFixed(2)),
       ry: Number((nx * 8).toFixed(2)),
@@ -184,7 +188,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               </div>
 
               <div className="grid flex-1 gap-2 sm:max-w-[73%] sm:grid-cols-3">
-                <div className="bb-card px-2.5 py-2">
+                <div className="bb-card bb-spotlight bb-animate-fade-up px-2.5 py-2 transition-transform duration-200 hover:-translate-y-0.5" style={{ animationDelay: "60ms" }}>
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
@@ -193,7 +197,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]">0–100 Rule Engine</div>
                 </div>
 
-                <div className="bb-card px-2.5 py-2">
+                <div className="bb-card bb-spotlight bb-animate-fade-up px-2.5 py-2 transition-transform duration-200 hover:-translate-y-0.5" style={{ animationDelay: "140ms" }}>
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
@@ -202,7 +206,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]">Stripe · Adyen · RZP</div>
                 </div>
 
-                <div className="bb-card px-2.5 py-2">
+                <div className="bb-card bb-spotlight bb-animate-fade-up px-2.5 py-2 transition-transform duration-200 hover:-translate-y-0.5" style={{ animationDelay: "220ms" }}>
                   <i className="bb-corner bb-corner--tl" aria-hidden="true" />
                   <i className="bb-corner bb-corner--tr" aria-hidden="true" />
                   <i className="bb-corner bb-corner--bl" aria-hidden="true" />
@@ -215,10 +219,16 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           </section>
 
           {/* Right Column: 3D Corner-Bracket Evidence Box Login Card */}
-          <section className="bb-3d-stage lg:col-span-5 lg:pr-6">
+          <section className="bb-3d-stage bb-animate-fade-up lg:col-span-5 lg:pr-6" style={{ animationDelay: "120ms" }}>
             <div
-              className="bb-card bb-3d-box"
-              style={{ transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }}
+              className="bb-card bb-3d-box bb-spotlight"
+              style={
+                {
+                  transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  "--mx": spot.x,
+                  "--my": spot.y,
+                } as React.CSSProperties
+              }
               onMouseMove={handleCardMouseMove}
               onMouseLeave={resetCardTilt}
             >

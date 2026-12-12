@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
+import { AnimatedNumber } from "./components/AnimatedNumber";
 import { Card3DBox } from "./components/Card3DBox";
+import { CustomCursor } from "./components/CustomCursor";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
 import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
@@ -231,9 +233,12 @@ export default function App() {
           </nav>
 
           <div className="hidden items-center gap-2.5 lg:flex">
-            <div className="mr-1 border border-[var(--hair)] bg-[#1a0805]/80 px-3 py-1.5 text-right">
-              <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session?.merchantName}</div>
-              <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session?.merchantId}</div>
+            <div className="mr-1 flex items-center gap-2 border border-[var(--hair)] bg-[#1a0805]/80 px-3 py-1.5 text-right">
+              <span className="bb-live-dot h-2 w-2 rounded-full bg-[#F2E3E0]" aria-hidden="true" />
+              <div>
+                <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session?.merchantName}</div>
+                <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session?.merchantId}</div>
+              </div>
             </div>
             <button
               onClick={() => {
@@ -388,54 +393,65 @@ export default function App() {
 
         {/* 3D Evidence-Box KPI Strip */}
         <section className="grid grid-cols-1 gap-6 pt-3 pr-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Card3DBox>
+          <Card3DBox delayMs={0}>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">01 / Disputed Volume</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
-              ₹{stats.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹
+              <AnimatedNumber
+                value={stats.totalAmount}
+                formatter={(v) =>
+                  v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                }
+              />
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">{disputes.length} active chargeback case(s)</div>
           </Card3DBox>
 
-          <Card3DBox>
+          <Card3DBox delayMs={80}>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">02 / Contradictions</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
-              {stats.highContradiction}
+              <AnimatedNumber value={stats.highContradiction} />
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Score &ge; 70 (Ready to contest)</div>
           </Card3DBox>
 
-          <Card3DBox>
+          <Card3DBox delayMs={160}>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">03 / Avg Score</div>
             <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
-              {stats.avgScore} <span className="text-sm text-[#F2E3E0]/45">/ 100</span>
+              <AnimatedNumber value={stats.avgScore} />{" "}
+              <span className="text-sm text-[#F2E3E0]/45">/ 100</span>
             </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Deterministic rule engine</div>
           </Card3DBox>
 
-          <Card3DBox>
+          <Card3DBox delayMs={240}>
             <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">04 / Ready Packets</div>
-            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">{stats.readyPackets}</div>
+            <div className="mt-2 font-mono text-2xl font-light tabular-nums text-[#F2E3E0]">
+              <AnimatedNumber value={stats.readyPackets} />
+            </div>
             <div className="mt-1 text-[11px] text-[#F2E3E0]/50">Bank-ready PDF &amp; JSON exports</div>
           </Card3DBox>
         </section>
 
-        {tab === "disputes" ? (
-          <DisputeQueue
-            disputes={disputes}
-            selectedId={selectedDispute?.dispute_id || null}
-            onSelect={(d) => setSelectedDispute(d)}
-          />
-        ) : (
-          <GatewayOrderMonitor
-            gateways={gateways}
-            orders={orders}
-            onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
-            onSimulateForOrder={(order) => {
-              setSimulatorOrder(order);
-              setSimulatorOpen(true);
-            }}
-          />
-        )}
+        <div key={tab} className="bb-animate-fade-up">
+          {tab === "disputes" ? (
+            <DisputeQueue
+              disputes={disputes}
+              selectedId={selectedDispute?.dispute_id || null}
+              onSelect={(d) => setSelectedDispute(d)}
+            />
+          ) : (
+            <GatewayOrderMonitor
+              gateways={gateways}
+              orders={orders}
+              onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
+              onSimulateForOrder={(order) => {
+                setSimulatorOrder(order);
+                setSimulatorOpen(true);
+              }}
+            />
+          )}
+        </div>
       </main>
 
       {/* Footer */}
@@ -463,15 +479,27 @@ export default function App() {
   );
 
   if (viewState === "login") {
-    return <LoginPage onLogin={handleLogin} />;
+    return (
+      <>
+        <CustomCursor />
+        <LoginPage onLogin={handleLogin} />
+      </>
+    );
   }
 
   if (viewState === "dashboard") {
-    return dashboardContent;
+    return (
+      <>
+        <CustomCursor />
+        {dashboardContent}
+      </>
+    );
   }
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-[#0c0302]">
+    <>
+      <CustomCursor />
+      <div className="h-screen w-full overflow-hidden bg-[#0c0302]">
       <div
         className="w-full will-change-transform"
         style={{
@@ -487,5 +515,6 @@ export default function App() {
         </div>
       </div>
     </div>
+    </>
   );
 }

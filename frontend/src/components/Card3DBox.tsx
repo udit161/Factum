@@ -3,15 +3,20 @@ import { useState, type ReactNode } from "react";
 interface Card3DBoxProps {
   children: ReactNode;
   className?: string;
+  delayMs?: number;
 }
 
-export function Card3DBox({ children, className = "" }: Card3DBoxProps) {
+export function Card3DBox({ children, className = "", delayMs = 0 }: Card3DBoxProps) {
   const [tilt, setTilt] = useState({ rx: 2.5, ry: -4 });
+  const [spot, setSpot] = useState({ x: "50%", y: "50%" });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setSpot({ x: `${px.toFixed(1)}%`, y: `${py.toFixed(1)}%` });
     setTilt({
       rx: Number((-ny * 7).toFixed(2)),
       ry: Number((nx * 9).toFixed(2)),
@@ -19,10 +24,19 @@ export function Card3DBox({ children, className = "" }: Card3DBoxProps) {
   };
 
   return (
-    <div className="bb-3d-stage">
+    <div
+      className="bb-3d-stage bb-animate-fade-up"
+      style={{ animationDelay: `${delayMs}ms` }}
+    >
       <div
-        className={`bb-card bb-3d-box ${className}`}
-        style={{ transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }}
+        className={`bb-card bb-3d-box bb-spotlight ${className}`}
+        style={
+          {
+            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+            "--mx": spot.x,
+            "--my": spot.y,
+          } as React.CSSProperties
+        }
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setTilt({ rx: 2.5, ry: -4 })}
       >
