@@ -56,6 +56,13 @@ export default function App() {
   );
   const [trackIndex, setTrackIndex] = useState<0 | 1 | 2>(() => (loadStoredSession() ? 2 : 0));
   const [tab, setTab] = useState<Tab>("disputes");
+  const [tabTransition, setTabTransition] = useState<{
+    from: Tab;
+    to: Tab;
+    direction: "forward" | "backward";
+    active: boolean;
+  } | null>(null);
+  const tabTimerRef = useRef<number | null>(null);
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -283,6 +290,50 @@ export default function App() {
   useEffect(() => clearTransitionTimers, [clearTransitionTimers]);
 
   useEffect(() => {
+    return () => {
+      if (tabTimerRef.current !== null) window.clearTimeout(tabTimerRef.current);
+    };
+  }, []);
+
+  const handleSelectTab = useCallback(
+    (next: Tab) => {
+      const currentTarget = tabTransition ? tabTransition.to : tab;
+      if (next === currentTarget) return;
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        setTabTransition(null);
+        setTab(next);
+        return;
+      }
+
+      if (tabTimerRef.current !== null) {
+        window.clearTimeout(tabTimerRef.current);
+      }
+
+      const order: Tab[] = ["disputes", "gateways", "analytics"];
+      const direction: "forward" | "backward" =
+        order.indexOf(next) > order.indexOf(currentTarget) ? "forward" : "backward";
+
+      setTabTransition({ from: currentTarget, to: next, direction, active: false });
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          setTabTransition((prev) => (prev ? { ...prev, active: true } : null));
+        });
+      });
+
+      tabTimerRef.current = window.setTimeout(() => {
+        setTab(next);
+        setTabTransition(null);
+        tabTimerRef.current = null;
+      }, 850);
+    },
+    [tab, tabTransition]
+  );
+
+  const activeNavTab = tabTransition ? tabTransition.to : tab;
+
+  useEffect(() => {
     setUnauthorizedHandler(() => {
       try {
         window.localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -320,7 +371,7 @@ export default function App() {
   const handleSimulated = (created: DisputeCase) => {
     setDisputes((prev) => [created, ...prev]);
     setSelectedDispute(created);
-    setTab("disputes");
+    handleSelectTab("disputes");
   };
 
   const handleDisputeUpdated = (updated: DisputeCase) => {
@@ -356,9 +407,9 @@ export default function App() {
 
           <nav className="hidden items-center gap-7 text-sm lg:flex" aria-label="Primary Navigation">
             <button
-              onClick={() => setTab("disputes")}
-              aria-current={tab === "disputes" ? "page" : undefined}
-              className={`relative transition-colors ${tab === "disputes"
+              onClick={() => handleSelectTab("disputes")}
+              aria-current={activeNavTab === "disputes" ? "page" : undefined}
+              className={`relative transition-colors ${activeNavTab === "disputes"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
                 }`}
@@ -366,9 +417,9 @@ export default function App() {
               Disputes ({disputes.length})
             </button>
             <button
-              onClick={() => setTab("gateways")}
-              aria-current={tab === "gateways" ? "page" : undefined}
-              className={`relative transition-colors ${tab === "gateways"
+              onClick={() => handleSelectTab("gateways")}
+              aria-current={activeNavTab === "gateways" ? "page" : undefined}
+              className={`relative transition-colors ${activeNavTab === "gateways"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
                 }`}
@@ -376,9 +427,9 @@ export default function App() {
               Gateways &amp; Orders ({orders.length})
             </button>
             <button
-              onClick={() => setTab("analytics")}
-              aria-current={tab === "analytics" ? "page" : undefined}
-              className={`relative transition-colors ${tab === "analytics"
+              onClick={() => handleSelectTab("analytics")}
+              aria-current={activeNavTab === "analytics" ? "page" : undefined}
+              className={`relative transition-colors ${activeNavTab === "analytics"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
                 }`}
@@ -449,28 +500,28 @@ export default function App() {
             <div className="mt-6 flex flex-col gap-5 text-3xl font-normal tracking-[-0.03em]">
               <button
                 onClick={() => {
-                  setTab("disputes");
+                  handleSelectTab("disputes");
                   setMobileMenuOpen(false);
                 }}
-                className="text-left text-[#F2E3E0]"
+                className={`text-left ${activeNavTab === "disputes" ? "text-[#F2E3E0]" : "text-[#F2E3E0]/70"}`}
               >
                 Disputes
               </button>
               <button
                 onClick={() => {
-                  setTab("gateways");
+                  handleSelectTab("gateways");
                   setMobileMenuOpen(false);
                 }}
-                className="text-left text-[#F2E3E0]/70"
+                className={`text-left ${activeNavTab === "gateways" ? "text-[#F2E3E0]" : "text-[#F2E3E0]/70"}`}
               >
                 Gateways &amp; Orders
               </button>
               <button
                 onClick={() => {
-                  setTab("analytics");
+                  handleSelectTab("analytics");
                   setMobileMenuOpen(false);
                 }}
-                className="text-left text-[#F2E3E0]/70"
+                className={`text-left ${activeNavTab === "analytics" ? "text-[#F2E3E0]" : "text-[#F2E3E0]/70"}`}
               >
                 Analytics &amp; ROI
               </button>
@@ -597,27 +648,73 @@ export default function App() {
           </Card3DBox>
         </section>
 
-        <div key={tab} className="bb-animate-fade-up">
-          {tab === "disputes" ? (
-            <DisputeQueue
-              disputes={disputes}
-              selectedId={selectedDispute?.dispute_id || null}
-              onSelect={(d) => setSelectedDispute(d)}
-            />
-          ) : tab === "gateways" ? (
-            <GatewayOrderMonitor
-              gateways={gateways}
-              orders={orders}
-              onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
-              onSimulateForOrder={(order) => {
-                setSimulatorOrder(order);
-                setSimulatorOpen(true);
+        {tabTransition ? (
+          <div className="h-[78vh] w-full overflow-hidden">
+            <div
+              className="bb-scroll-track w-full"
+              style={{
+                transform:
+                  tabTransition.direction === "forward"
+                    ? tabTransition.active
+                      ? "translate3d(0, -50%, 0)"
+                      : "translate3d(0, 0, 0)"
+                    : tabTransition.active
+                    ? "translate3d(0, 0, 0)"
+                    : "translate3d(0, -50%, 0)",
+                transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-            />
-          ) : (
-            <AnalyticsDashboard />
-          )}
-        </div>
+            >
+              {(tabTransition.direction === "forward"
+                ? [tabTransition.from, tabTransition.to]
+                : [tabTransition.to, tabTransition.from]
+              ).map((paneTab) => (
+                <div key={paneTab} className="h-[78vh] overflow-hidden">
+                  {paneTab === "disputes" ? (
+                    <DisputeQueue
+                      disputes={disputes}
+                      selectedId={selectedDispute?.dispute_id || null}
+                      onSelect={(d) => setSelectedDispute(d)}
+                    />
+                  ) : paneTab === "gateways" ? (
+                    <GatewayOrderMonitor
+                      gateways={gateways}
+                      orders={orders}
+                      onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
+                      onSimulateForOrder={(order) => {
+                        setSimulatorOrder(order);
+                        setSimulatorOpen(true);
+                      }}
+                    />
+                  ) : (
+                    <AnalyticsDashboard />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div>
+            {tab === "disputes" ? (
+              <DisputeQueue
+                disputes={disputes}
+                selectedId={selectedDispute?.dispute_id || null}
+                onSelect={(d) => setSelectedDispute(d)}
+              />
+            ) : tab === "gateways" ? (
+              <GatewayOrderMonitor
+                gateways={gateways}
+                orders={orders}
+                onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
+                onSimulateForOrder={(order) => {
+                  setSimulatorOrder(order);
+                  setSimulatorOpen(true);
+                }}
+              />
+            ) : (
+              <AnalyticsDashboard />
+            )}
+          </div>
+        )}
       </main>
 
       {/* Footer */}
