@@ -23,3 +23,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated Evidence Packets & PDFs
+*.pdf
+backend/storage/packets/
+storage/

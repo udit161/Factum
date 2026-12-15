@@ -33,10 +33,21 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     ...((options?.headers as Record<string, string>) || {}),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  const isAuthCall = path.startsWith("/auth/login") || path.startsWith("/auth/register");
+  const controller = !options?.signal ? new AbortController() : null;
+  const timeoutId =
+    controller && isAuthCall ? window.setTimeout(() => controller.abort(), 2500) : null;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      signal: options?.signal ?? controller?.signal,
+    });
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+  }
 
   if (res.status === 401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/register")) {
     authToken = null;

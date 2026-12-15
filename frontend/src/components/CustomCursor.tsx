@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  const [active, setActive] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,11 +14,16 @@ export function CustomCursor() {
     let ringX = -100;
     let ringY = -100;
     let rafId = 0;
+    let isVisible = false;
 
     const onMove = (e: MouseEvent) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
-      setVisible(true);
+      if (!isVisible) {
+        isVisible = true;
+        if (dotRef.current) dotRef.current.style.opacity = "1";
+        if (ringRef.current) ringRef.current.style.opacity = "1";
+      }
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
       }
@@ -28,14 +31,18 @@ export function CustomCursor() {
       const interactive = Boolean(
         target?.closest("a, button, input, select, textarea, [role='button'], label")
       );
-      setActive(interactive);
+      ringRef.current?.classList.toggle("bb-cursor-ring--active", interactive);
     };
 
-    const onLeave = () => setVisible(false);
+    const onLeave = () => {
+      isVisible = false;
+      if (dotRef.current) dotRef.current.style.opacity = "0";
+      if (ringRef.current) ringRef.current.style.opacity = "0";
+    };
 
     const tick = () => {
-      ringX += (mouseX - ringX) * 0.18;
-      ringY += (mouseY - ringY) * 0.18;
+      ringX += (mouseX - ringX) * 0.22;
+      ringY += (mouseY - ringY) * 0.22;
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
       }
@@ -55,18 +62,8 @@ export function CustomCursor() {
 
   return (
     <>
-      <div
-        ref={dotRef}
-        className="bb-cursor-dot"
-        style={{ opacity: visible ? 1 : 0 }}
-        aria-hidden="true"
-      />
-      <div
-        ref={ringRef}
-        className={`bb-cursor-ring ${active ? "bb-cursor-ring--active" : ""}`}
-        style={{ opacity: visible ? 1 : 0 }}
-        aria-hidden="true"
-      />
+      <div ref={dotRef} className="bb-cursor-dot" style={{ opacity: 0 }} aria-hidden="true" />
+      <div ref={ringRef} className="bb-cursor-ring" style={{ opacity: 0 }} aria-hidden="true" />
     </>
   );
 }

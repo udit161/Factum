@@ -2,9 +2,10 @@ import { useState } from "react";
 
 interface ParcelCubeProps {
   scale?: number;
+  alwaysVisible?: boolean;
 }
 
-export function ParcelCube({ scale = 1 }: ParcelCubeProps) {
+export function ParcelCube({ scale = 1, alwaysVisible = false }: ParcelCubeProps) {
   const [boosted, setBoosted] = useState(false);
 
   const handleTrigger = () => {
@@ -14,8 +15,8 @@ export function ParcelCube({ scale = 1 }: ParcelCubeProps) {
 
   return (
     <div
-      className="hidden cursor-pointer select-none sm:block"
-      style={scale !== 1 ? { transform: `scale(${scale})`, marginRight: "44px" } : undefined}
+      className={`${alwaysVisible ? "block" : "hidden sm:block"} cursor-pointer select-none`}
+      style={scale !== 1 ? { transform: `scale(${scale})`, marginRight: alwaysVisible ? undefined : "44px" } : undefined}
       onClick={handleTrigger}
       title="Factum 3D Evidence Cube"
       aria-hidden="true"

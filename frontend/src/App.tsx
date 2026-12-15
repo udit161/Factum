@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
 import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { AnimatedNumber } from "./components/AnimatedNumber";
+import { BorderParcelTruck } from "./components/BorderParcelTruck";
 import { Card3DBox } from "./components/Card3DBox";
 import { CustomCursor } from "./components/CustomCursor";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
 import { DisputeQueue } from "./components/DisputeQueue";
 import { GatewayOrderMonitor } from "./components/GatewayOrderMonitor";
+import { LoadingScreen } from "./components/LoadingScreen";
 import { LoginPage } from "./components/LoginPage";
 import { ParcelCube } from "./components/ParcelCube";
 import { StarfieldBg } from "./components/StarfieldBg";
@@ -52,7 +54,7 @@ export default function App() {
   const [viewState, setViewState] = useState<"login" | "scrolling_to_dashboard" | "dashboard" | "scrolling_to_login">(
     () => (loadStoredSession() ? "dashboard" : "login")
   );
-  const [scrollTrackUp, setScrollTrackUp] = useState(() => Boolean(loadStoredSession()));
+  const [trackIndex, setTrackIndex] = useState<0 | 1 | 2>(() => (loadStoredSession() ? 2 : 0));
   const [tab, setTab] = useState<Tab>("disputes");
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
@@ -63,10 +65,19 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const loadPromiseRef = useRef<Promise<void> | null>(null);
+  const transitionTimersRef = useRef<number[]>([]);
+  const authStartTimeRef = useRef<number>(0);
+
+  const clearTransitionTimers = useCallback(() => {
+    transitionTimersRef.current.forEach((id) => window.clearTimeout(id));
+    transitionTimersRef.current = [];
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError("");
+    const work = (async () => {
     if (session?.accessToken === "demo-ui-preview-token") {
       setDisputes([
         {
@@ -131,7 +142,39 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+    })();
+
+    loadPromiseRef.current = work;
+    return work;
   }, [session?.accessToken]);
+
+  const handleAuthStart = useCallback(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    clearTransitionTimers();
+    authStartTimeRef.current = performance.now();
+    setViewState("scrolling_to_dashboard");
+    setTrackIndex(1);
+  }, [clearTransitionTimers]);
+
+  const handleAuthError = useCallback(() => {
+    clearTransitionTimers();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setTrackIndex(0);
+      setViewState("login");
+      return;
+    }
+
+    setTrackIndex(0);
+    setViewState("scrolling_to_login");
+    transitionTimersRef.current.push(
+      window.setTimeout(() => {
+        setViewState("login");
+      }, 950)
+    );
+  }, [clearTransitionTimers]);
 
   const handleLogin = (newSession: MerchantSession, remember: boolean) => {
     try {
@@ -151,25 +194,47 @@ export default function App() {
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setScrollTrackUp(true);
+      setTrackIndex(2);
       setViewState("dashboard");
       return;
     }
 
-    setScrollTrackUp(false);
-    setViewState("scrolling_to_dashboard");
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        setScrollTrackUp(true);
-      });
+    clearTransitionTimers();
+    if (viewState !== "scrolling_to_dashboard") {
+      authStartTimeRef.current = performance.now();
+      setViewState("scrolling_to_dashboard");
+      setTrackIndex(1);
+    }
+
+    const elapsed = authStartTimeRef.current ? performance.now() - authStartTimeRef.current : 0;
+    const remainingMs = Math.max(250, 1550 - elapsed);
+
+    // Stage 2: Wait for remaining parcel-box showcase AND data load (capped at 3200ms)
+    const minHold = new Promise<void>((r) => {
+      transitionTimersRef.current.push(window.setTimeout(r, remainingMs));
     });
-    window.setTimeout(() => {
-      window.scrollTo({ top: 0 });
-      setViewState("dashboard");
-    }, 850);
+    const maxCap = new Promise<void>((r) => {
+      transitionTimersRef.current.push(window.setTimeout(r, 3200));
+    });
+    const dataReady = new Promise<void>((r) => {
+      window.setTimeout(() => {
+        Promise.race([loadPromiseRef.current ?? Promise.resolve(), maxCap]).then(() => r());
+      }, 40);
+    });
+
+    Promise.all([minHold, dataReady]).then(() => {
+      setTrackIndex(2);
+      transitionTimersRef.current.push(
+        window.setTimeout(() => {
+          window.scrollTo({ top: 0 });
+          setViewState("dashboard");
+        }, 950)
+      );
+    });
   };
 
   const handleLogout = () => {
+    clearTransitionTimers();
     try {
       window.localStorage.removeItem(SESSION_STORAGE_KEY);
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
@@ -194,24 +259,28 @@ export default function App() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       clearAll();
-      setScrollTrackUp(false);
+      setTrackIndex(0);
       setViewState("login");
       return;
     }
 
     window.scrollTo({ top: 0 });
-    setScrollTrackUp(true);
+    setTrackIndex(2);
     setViewState("scrolling_to_login");
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        setScrollTrackUp(false);
+        setTrackIndex(0);
       });
     });
-    window.setTimeout(() => {
-      clearAll();
-      setViewState("login");
-    }, 780);
+    transitionTimersRef.current.push(
+      window.setTimeout(() => {
+        clearAll();
+        setViewState("login");
+      }, 1150)
+    );
   };
+
+  useEffect(() => clearTransitionTimers, [clearTransitionTimers]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -229,11 +298,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (session) {
+    if (session && viewState !== "login" && viewState !== "scrolling_to_login") {
       setAuthToken(session.accessToken);
       loadAll();
     }
-  }, [session, loadAll]);
+    // Only re-fetch when the authenticated session changes, not on intermediate transition states
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.accessToken, loadAll]);
 
   const stats = useMemo(() => {
     const totalAmount = disputes.reduce((acc, d) => acc + d.claimed_amount, 0);
@@ -261,9 +332,9 @@ export default function App() {
     <div className="relative min-h-screen bg-[#0c0302] text-[#F2E3E0]">
       {/* Full-height Vertical Hairline Rails */}
       <div className="pointer-events-none fixed inset-0 z-10 hidden justify-center lg:flex" aria-hidden="true">
-        <div className="relative h-full w-full max-w-[1320px] overflow-hidden border-x border-[var(--hair)]">
-          <span className="bb-star-v" />
-          <span className="bb-star-v-rev" />
+        <div className="relative h-full w-full max-w-[1320px] border-x border-[var(--hair)]">
+          <BorderParcelTruck edge="left" />
+          <BorderParcelTruck edge="right" />
         </div>
       </div>
 
@@ -287,33 +358,30 @@ export default function App() {
             <button
               onClick={() => setTab("disputes")}
               aria-current={tab === "disputes" ? "page" : undefined}
-              className={`relative transition-colors ${
-                tab === "disputes"
+              className={`relative transition-colors ${tab === "disputes"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-              }`}
+                }`}
             >
               Disputes ({disputes.length})
             </button>
             <button
               onClick={() => setTab("gateways")}
               aria-current={tab === "gateways" ? "page" : undefined}
-              className={`relative transition-colors ${
-                tab === "gateways"
+              className={`relative transition-colors ${tab === "gateways"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-              }`}
+                }`}
             >
               Gateways &amp; Orders ({orders.length})
             </button>
             <button
               onClick={() => setTab("analytics")}
               aria-current={tab === "analytics" ? "page" : undefined}
-              className={`relative transition-colors ${
-                tab === "analytics"
+              className={`relative transition-colors ${tab === "analytics"
                   ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
                   : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-              }`}
+                }`}
             >
               Analytics &amp; ROI
             </button>
@@ -437,10 +505,10 @@ export default function App() {
       )}
 
       {/* Blueprint Hero Strip */}
-      <section className="bb-smooth-bg relative overflow-hidden border-b border-[var(--hair)] py-14">
+      <section className="bb-smooth-bg relative overflow-x-clip border-b border-[var(--hair)] py-14">
         <StarfieldBg />
-        <div className="pointer-events-none absolute inset-x-0 top-6 h-px overflow-hidden bg-[var(--hair)]" aria-hidden="true">
-          <span className="bb-star-h" />
+        <div className="pointer-events-none absolute inset-x-0 top-6 h-px bg-[var(--hair)]" aria-hidden="true">
+          <BorderParcelTruck edge="top" />
         </div>
         <div className="relative z-10 mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-8 px-5 lg:px-10">
           <div className="max-w-2xl">
@@ -553,8 +621,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-20 mt-12 overflow-hidden border-t border-[var(--hair)] py-8">
-        <span className="bb-star-h-rev" aria-hidden="true" />
+      <footer className="relative z-20 mt-12 overflow-x-clip border-t border-[var(--hair)] py-8">
+        <BorderParcelTruck edge="bottom" />
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 text-xs text-[#F2E3E0]/55 lg:px-10">
           <span>Factum® — Friendly-Fraud &amp; Chargeback Arbitrator</span>
         </div>
@@ -576,15 +644,6 @@ export default function App() {
     </div>
   );
 
-  if (viewState === "login") {
-    return (
-      <>
-        <CustomCursor />
-        <LoginPage onLogin={handleLogin} />
-      </>
-    );
-  }
-
   if (viewState === "dashboard") {
     return (
       <>
@@ -598,21 +657,28 @@ export default function App() {
     <>
       <CustomCursor />
       <div className="h-screen w-full overflow-hidden bg-[#0c0302]">
-      <div
-        className="w-full will-change-transform"
-        style={{
-          transform: scrollTrackUp ? "translateY(-100vh)" : "translateY(0)",
-          transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
-        }}
-      >
-        <div className="h-screen overflow-hidden">
-          <LoginPage onLogin={handleLogin} />
-        </div>
-        <div className="h-screen overflow-hidden">
-          {dashboardContent}
+        <div
+          className="bb-scroll-track w-full"
+          style={{
+            transform: `translate3d(0, -${trackIndex * 100}vh, 0)`,
+            transition: "transform 950ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          <div className="bb-scroll-pane">
+            <LoginPage
+              onLogin={handleLogin}
+              onAuthStart={handleAuthStart}
+              onAuthError={handleAuthError}
+            />
+          </div>
+          <div className="bb-scroll-pane">
+            <LoadingScreen merchantName={session?.merchantName} dataReady={!loading} />
+          </div>
+          <div className="bb-scroll-pane">
+            {dashboardContent}
+          </div>
         </div>
       </div>
-    </div>
     </>
   );
 }
