@@ -3,6 +3,7 @@ import { ArrowUpRight, LogOut, RefreshCw, Zap } from "lucide-react";
 import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { AnimatedNumber } from "./components/AnimatedNumber";
 import { BorderParcelTruck } from "./components/BorderParcelTruck";
+import { BuyerAccountsTab } from "./components/BuyerAccountsTab";
 import { Card3DBox } from "./components/Card3DBox";
 import { CustomCursor } from "./components/CustomCursor";
 import { DisputeDetailDrawer } from "./components/DisputeDetailDrawer";
@@ -16,7 +17,7 @@ import { WebhookSimulatorModal } from "./components/WebhookSimulatorModal";
 import { api, setAuthToken, setUnauthorizedHandler } from "./services/api";
 import type { DisputeCase, GatewayConnector, MerchantSession, OrderRecord } from "./types";
 
-type Tab = "disputes" | "gateways" | "analytics";
+type Tab = "disputes" | "gateways" | "accounts" | "analytics";
 
 const SESSION_STORAGE_KEY = "factum_merchant_session_v2";
 
@@ -56,12 +57,11 @@ export default function App() {
   );
   const [trackIndex, setTrackIndex] = useState<0 | 1 | 2>(() => (loadStoredSession() ? 2 : 0));
   const [tab, setTab] = useState<Tab>("disputes");
-  const [tabTransition, setTabTransition] = useState<{
-    from: Tab;
-    to: Tab;
+  const [exitingTab, setExitingTab] = useState<{
+    tab: Tab;
     direction: "forward" | "backward";
-    active: boolean;
   } | null>(null);
+  const [tabDirection, setTabDirection] = useState<"forward" | "backward" | null>(null);
   const tabTimerRef = useRef<number | null>(null);
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
@@ -297,12 +297,12 @@ export default function App() {
 
   const handleSelectTab = useCallback(
     (next: Tab) => {
-      const currentTarget = tabTransition ? tabTransition.to : tab;
-      if (next === currentTarget) return;
+      if (next === tab) return;
 
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) {
-        setTabTransition(null);
+        setExitingTab(null);
+        setTabDirection(null);
         setTab(next);
         return;
       }
@@ -311,27 +311,27 @@ export default function App() {
         window.clearTimeout(tabTimerRef.current);
       }
 
-      const order: Tab[] = ["disputes", "gateways", "analytics"];
+      const order: Tab[] = ["disputes", "gateways", "accounts", "analytics"];
       const direction: "forward" | "backward" =
-        order.indexOf(next) > order.indexOf(currentTarget) ? "forward" : "backward";
+        order.indexOf(next) > order.indexOf(tab) ? "forward" : "backward";
 
-      setTabTransition({ from: currentTarget, to: next, direction, active: false });
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          setTabTransition((prev) => (prev ? { ...prev, active: true } : null));
-        });
-      });
+      setExitingTab({ tab, direction });
+      setTabDirection(direction);
+      setTab(next);
+
+      if (window.scrollY > 220) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
 
       tabTimerRef.current = window.setTimeout(() => {
-        setTab(next);
-        setTabTransition(null);
+        setExitingTab(null);
         tabTimerRef.current = null;
-      }, 850);
+      }, 650);
     },
-    [tab, tabTransition]
+    [tab]
   );
 
-  const activeNavTab = tabTransition ? tabTransition.to : tab;
+  const activeNavTab = tab;
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -427,6 +427,16 @@ export default function App() {
               Gateways &amp; Orders ({orders.length})
             </button>
             <button
+              onClick={() => handleSelectTab("accounts")}
+              aria-current={activeNavTab === "accounts" ? "page" : undefined}
+              className={`relative transition-colors ${activeNavTab === "accounts"
+                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
+                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
+                }`}
+            >
+              Buyer Accounts
+            </button>
+            <button
               onClick={() => handleSelectTab("analytics")}
               aria-current={activeNavTab === "analytics" ? "page" : undefined}
               className={`relative transition-colors ${activeNavTab === "analytics"
@@ -515,6 +525,15 @@ export default function App() {
                 className={`text-left ${activeNavTab === "gateways" ? "text-[#F2E3E0]" : "text-[#F2E3E0]/70"}`}
               >
                 Gateways &amp; Orders
+              </button>
+              <button
+                onClick={() => {
+                  handleSelectTab("accounts");
+                  setMobileMenuOpen(false);
+                }}
+                className={`text-left ${activeNavTab === "accounts" ? "text-[#F2E3E0]" : "text-[#F2E3E0]/70"}`}
+              >
+                Buyer Accounts
               </button>
               <button
                 onClick={() => {
@@ -648,52 +667,50 @@ export default function App() {
           </Card3DBox>
         </section>
 
-        {tabTransition ? (
-          <div className="h-[78vh] w-full overflow-hidden">
+        <div className="relative min-h-[420px]">
+          {exitingTab && (
             <div
-              className="bb-scroll-track w-full"
-              style={{
-                transform:
-                  tabTransition.direction === "forward"
-                    ? tabTransition.active
-                      ? "translate3d(0, -50%, 0)"
-                      : "translate3d(0, 0, 0)"
-                    : tabTransition.active
-                    ? "translate3d(0, 0, 0)"
-                    : "translate3d(0, -50%, 0)",
-                transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
-              }}
+              key={`exit-${exitingTab.tab}`}
+              className={`pointer-events-none absolute inset-x-0 top-0 z-10 ${
+                exitingTab.direction === "forward" ? "bb-tab-exit-forward" : "bb-tab-exit-backward"
+              }`}
+              aria-hidden="true"
             >
-              {(tabTransition.direction === "forward"
-                ? [tabTransition.from, tabTransition.to]
-                : [tabTransition.to, tabTransition.from]
-              ).map((paneTab) => (
-                <div key={paneTab} className="h-[78vh] overflow-hidden">
-                  {paneTab === "disputes" ? (
-                    <DisputeQueue
-                      disputes={disputes}
-                      selectedId={selectedDispute?.dispute_id || null}
-                      onSelect={(d) => setSelectedDispute(d)}
-                    />
-                  ) : paneTab === "gateways" ? (
-                    <GatewayOrderMonitor
-                      gateways={gateways}
-                      orders={orders}
-                      onGatewayConnected={(gw) => setGateways((prev) => [gw, ...prev])}
-                      onSimulateForOrder={(order) => {
-                        setSimulatorOrder(order);
-                        setSimulatorOpen(true);
-                      }}
-                    />
-                  ) : (
-                    <AnalyticsDashboard />
-                  )}
-                </div>
-              ))}
+              {exitingTab.tab === "disputes" ? (
+                <DisputeQueue
+                  disputes={disputes}
+                  selectedId={selectedDispute?.dispute_id || null}
+                  onSelect={() => {}}
+                />
+              ) : exitingTab.tab === "gateways" ? (
+                <GatewayOrderMonitor
+                  gateways={gateways}
+                  orders={orders}
+                  onGatewayConnected={() => {}}
+                  onSimulateForOrder={() => {}}
+                />
+              ) : exitingTab.tab === "accounts" ? (
+                <BuyerAccountsTab
+                  orders={orders}
+                  disputes={disputes}
+                  onInspectDispute={() => {}}
+                />
+              ) : (
+                <AnalyticsDashboard />
+              )}
             </div>
-          </div>
-        ) : (
-          <div>
+          )}
+
+          <div
+            key={`active-${tab}`}
+            className={
+              tabDirection
+                ? tabDirection === "forward"
+                  ? "bb-tab-enter-forward"
+                  : "bb-tab-enter-backward"
+                : undefined
+            }
+          >
             {tab === "disputes" ? (
               <DisputeQueue
                 disputes={disputes}
@@ -710,11 +727,17 @@ export default function App() {
                   setSimulatorOpen(true);
                 }}
               />
+            ) : tab === "accounts" ? (
+              <BuyerAccountsTab
+                orders={orders}
+                disputes={disputes}
+                onInspectDispute={(d) => setSelectedDispute(d)}
+              />
             ) : (
               <AnalyticsDashboard />
             )}
           </div>
-        )}
+        </div>
       </main>
 
       {/* Footer */}

@@ -730,6 +730,14 @@
   }
 }
 
+.bb-ring-orbit {
+  animation: bb-wheel-rotate 3.2s linear infinite;
+}
+
+.bb-ring-orbit-rev {
+  animation: bb-wheel-rotate 6.5s linear infinite reverse;
+}
+
 .bb-twinkle-star {
   position: absolute;
   border-radius: 9999px;
@@ -920,6 +928,61 @@
   backface-visibility: hidden;
 }
 
+/* Smooth Tab Page Scroll Transitions (zero clipping, natural height) */
+@keyframes bb-tab-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes bb-tab-enter-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -64px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes bb-tab-exit-forward {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -64px, 0);
+  }
+}
+@keyframes bb-tab-exit-backward {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0);
+  }
+}
+
+.bb-tab-enter-forward {
+  animation: bb-tab-enter-forward 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bb-tab-enter-backward {
+  animation: bb-tab-enter-backward 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bb-tab-exit-forward {
+  animation: bb-tab-exit-forward 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bb-tab-exit-backward {
+  animation: bb-tab-exit-backward 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes bb-drawer-slide {
   from {
     opacity: 0;
@@ -1105,7 +1168,13 @@
   .bb-animate-modal,
   .bb-bar-animate,
   .bb-live-dot,
-  .bb-alert-dot {
+  .bb-alert-dot,
+  .bb-tab-enter-forward,
+  .bb-tab-enter-backward,
+  .bb-tab-exit-forward,
+  .bb-tab-exit-backward,
+  .bb-ring-orbit,
+  .bb-ring-orbit-rev {
     animation: none !important;
   }
 
