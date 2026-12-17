@@ -390,242 +390,246 @@ export function DisputeDetailDrawer({
             </div>
           </div>
 
-          {/* LangGraph Agent Trace + Animated 5-Node Pipeline */}
-          <div className="pr-3">
-            <Card3DBox delayMs={260} className="bb-dots">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <GyroScope3D size={44} />
-                  <div>
-                    <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
-                      LangGraph Arbitration Execution Trace
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-[#F2E3E0]/45">
-                      Multi-node deterministic &amp; LLM state machine
-                    </p>
+          {/* 1. Chamfered Octagon Panel: LangGraph Agent Trace + 5-Node Pipeline */}
+          <div
+            className="bb-shape-chamfer bb-dots bb-spotlight bb-animate-fade-up border border-[#F2E3E0]/25 bg-[#160604]/90 p-6"
+            style={{ animationDelay: "240ms" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <GyroScope3D size={44} />
+                <div>
+                  <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/75">
+                    LangGraph Arbitration Execution Trace
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-[#F2E3E0]/45">
+                    Multi-node deterministic &amp; LLM state machine
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hair)] bg-[#0c0302]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#F2E3E0]/70">
+                <span className="bb-live-dot h-1.5 w-1.5 rounded-full bg-[#F2E3E0]" />
+                <span>5-Stage Pipeline</span>
+              </span>
+            </div>
+
+            {/* Chamfered 5-node pipeline strip */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {[
+                { id: "ingest_dispute", label: "01 Ingest" },
+                { id: "collect_evidence", label: "02 Collect" },
+                { id: "evaluate_contradictions", label: "03 Evaluate" },
+                { id: "draft_rebuttal", label: "04 Rebuttal" },
+                { id: "compile_packet", label: "05 Compile" },
+              ].map((stage, idx) => {
+                const matched = dispute.agent_trace.find((s) => s.node === stage.id);
+                const done = Boolean(matched) || dispute.status === "packet_ready";
+                return (
+                  <div
+                    key={stage.id}
+                    style={{ animationDelay: `${280 + idx * 70}ms` }}
+                    className={`bb-shape-node bb-animate-fade-up relative border px-3.5 py-2.5 font-mono text-[10px] transition-colors ${
+                      done
+                        ? "border-[#F2E3E0]/45 bg-[#0c0302]/90 text-[#F2E3E0]"
+                        : "border-[var(--hair)] bg-[#0c0302]/60 text-[#F2E3E0]/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span>{stage.label}</span>
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          done ? "bb-live-dot bg-[#F2E3E0]" : "bg-[#F2E3E0]/25"
+                        }`}
+                      />
+                    </div>
+                    <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-[#F2E3E0]/12">
+                      <div
+                        className="bb-bar-animate h-full rounded-full bg-[#F2E3E0]"
+                        style={{ width: done ? "100%" : "25%", animationDelay: `${300 + idx * 90}ms` }}
+                      />
+                    </div>
                   </div>
-                </div>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#F2E3E0]/60">
-                  <span className="bb-live-dot h-1.5 w-1.5 rounded-full bg-[#F2E3E0]" />
-                  <span>5-Stage Pipeline</span>
-                </span>
-              </div>
+                );
+              })}
+            </div>
 
-              {/* Animated 5-node pipeline strip */}
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {[
-                  { id: "ingest_dispute", label: "01 Ingest" },
-                  { id: "collect_evidence", label: "02 Collect" },
-                  { id: "evaluate_contradictions", label: "03 Evaluate" },
-                  { id: "draft_rebuttal", label: "04 Rebuttal" },
-                  { id: "compile_packet", label: "05 Compile" },
-                ].map((stage, idx) => {
-                  const matched = dispute.agent_trace.find((s) => s.node === stage.id);
-                  const done = Boolean(matched) || dispute.status === "packet_ready";
-                  return (
-                    <div
-                      key={stage.id}
-                      style={{ animationDelay: `${280 + idx * 70}ms` }}
-                      className={`bb-animate-fade-up relative border px-3 py-2 font-mono text-[10px] transition-colors ${
-                        done
-                          ? "border-[#F2E3E0]/45 bg-[#0c0302]/90 text-[#F2E3E0]"
-                          : "border-[var(--hair)] bg-[#0c0302]/60 text-[#F2E3E0]/50"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span>{stage.label}</span>
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            done ? "bb-live-dot bg-[#F2E3E0]" : "bg-[#F2E3E0]/25"
-                          }`}
-                        />
+            {dispute.agent_trace.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {dispute.agent_trace.map((step, idx) => (
+                  <div
+                    key={`${step.node}-${idx}`}
+                    style={{ animationDelay: `${340 + idx * 60}ms` }}
+                    className="bb-shape-node bb-animate-fade-up flex items-start justify-between gap-3 border border-[var(--hair)] bg-[#0c0302]/90 px-3.5 py-2.5"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-[10px] text-[#F2E3E0]/50">0{idx + 1}</span>
+                        <span className="font-mono text-xs font-medium text-[#F2E3E0]">{step.node}</span>
                       </div>
-                      <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-[#F2E3E0]/12">
-                        <div
-                          className="bb-bar-animate h-full rounded-full bg-[#F2E3E0]"
-                          style={{ width: done ? "100%" : "25%", animationDelay: `${300 + idx * 90}ms` }}
-                        />
-                      </div>
+                      <p className="mt-1 pl-6 text-xs text-[#F2E3E0]/65">{step.summary}</p>
                     </div>
-                  );
-                })}
+                    <span className="shrink-0 font-mono text-[10px] text-[#F2E3E0]/45">
+                      {step.completed_at.slice(11, 19)} UTC
+                    </span>
+                  </div>
+                ))}
               </div>
-
-              {dispute.agent_trace.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {dispute.agent_trace.map((step, idx) => (
-                    <div
-                      key={`${step.node}-${idx}`}
-                      style={{ animationDelay: `${340 + idx * 60}ms` }}
-                      className="bb-animate-fade-up flex items-start justify-between gap-3 border border-[var(--hair)] bg-[#0c0302]/90 px-3.5 py-2.5"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-[10px] text-[#F2E3E0]/50">0{idx + 1}</span>
-                          <span className="font-mono text-xs font-medium text-[#F2E3E0]">{step.node}</span>
-                        </div>
-                        <p className="mt-1 pl-6 text-xs text-[#F2E3E0]/65">{step.summary}</p>
-                      </div>
-                      <span className="shrink-0 font-mono text-[10px] text-[#F2E3E0]/45">
-                        {step.completed_at.slice(11, 19)} UTC
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card3DBox>
+            )}
           </div>
 
-          {/* 3D Rebuttal Statement */}
-          <div className="pr-3">
-            <Card3DBox delayMs={320}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <HexPrism3D size={42} />
-                  <div className="flex items-center gap-2">
-                    <span className="bb-live-dot h-1.5 w-1.5 rounded-full bg-[#F2E3E0]" />
-                    <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
-                      Bank-Ready Merchant Rebuttal Narrative
-                    </h3>
-                  </div>
+          {/* 2. Folded-Corner Legal Dossier Shape: Bank-Ready Rebuttal */}
+          <div
+            className="bb-shape-dossier bb-spotlight bb-animate-fade-up border border-[var(--hair)] border-l-2 border-l-[#F2E3E0]/55 bg-[#140503]/92 p-6"
+            style={{ animationDelay: "300ms" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+              <div className="flex items-center gap-3">
+                <HexPrism3D size={42} />
+                <div className="flex items-center gap-2">
+                  <span className="bb-live-dot h-1.5 w-1.5 rounded-full bg-[#F2E3E0]" />
+                  <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/75">
+                    Bank-Ready Merchant Rebuttal Narrative
+                  </h3>
                 </div>
-                <span className="border border-[var(--hair)] bg-[#0c0302] px-2 py-0.5 font-mono text-[10px] text-[#F2E3E0]/75">
-                  source: {dispute.rebuttal_source}
-                </span>
               </div>
-              <pre className="mt-3 whitespace-pre-wrap border border-[var(--hair)] bg-[#0c0302]/90 p-4 font-sans text-xs leading-relaxed text-[#F2E3E0]/85">
-                {dispute.rebuttal_narrative}
-              </pre>
-            </Card3DBox>
+              <span className="rounded-full border border-[var(--hair)] bg-[#0c0302] px-3 py-0.5 font-mono text-[10px] text-[#F2E3E0]/75">
+                source: {dispute.rebuttal_source}
+              </span>
+            </div>
+            <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-[var(--hair)] bg-[#0c0302]/90 p-4 font-sans text-xs leading-relaxed text-[#F2E3E0]/85">
+              {dispute.rebuttal_narrative}
+            </pre>
           </div>
 
           {actionError && (
-            <div className="border border-[#ff4d3d]/60 bg-[#ff4d3d]/10 px-4 py-2 text-xs text-[#ff4d3d]">
+            <div className="rounded-xl border border-[#ff4d3d]/60 bg-[#ff4d3d]/10 px-4 py-2 text-xs text-[#ff4d3d]">
               {actionError}
             </div>
           )}
 
-          {/* 3D Merchant Evidence File Uploads */}
-          <div className="pr-3">
-            <Card3DBox delayMs={380}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
-                  Merchant Evidence Artifacts ({uploadedEvidence.length})
-                </h3>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Evidence type"
-                    value={evidenceType}
-                    onChange={(e) => setEvidenceType(e.target.value)}
-                    className="border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0]"
-                  >
-                    <option value="pod_pdf">Carrier POD PDF</option>
-                    <option value="chat_transcript">Support Chat Transcript</option>
-                    <option value="screenshot">Screenshot / App Log</option>
-                    <option value="other">Other Supporting Doc</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={evidenceDesc}
-                    onChange={(e) => setEvidenceDesc(e.target.value)}
-                    placeholder="Optional artifact note"
-                    className="bb-3d-input border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
-                  />
-                  <label className="bb-btn cursor-pointer">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>{uploading ? "Uploading..." : "Upload Evidence"}</span>
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={handleUploadEvidence}
-                      disabled={uploading}
-                    />
-                  </label>
-                </div>
-              </div>
-              {uploadedEvidence.length > 0 ? (
-                <div className="mt-3 space-y-2">
-                  {uploadedEvidence.map((art) => (
-                    <div
-                      key={art.artifact_id}
-                      className="flex items-center justify-between border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs"
-                    >
-                      <div>
-                        <span className="font-mono text-[#F2E3E0]">{art.filename}</span>
-                        <span className="ml-2 border border-[var(--hair)] px-1.5 py-0.5 font-mono text-[10px] text-[#F2E3E0]/70">
-                          {art.evidence_type}
-                        </span>
-                        {art.description && <p className="mt-0.5 text-[11px] text-[#F2E3E0]/60">{art.description}</p>}
-                      </div>
-                      <span className="font-mono text-[10px] text-[#F2E3E0]/50">
-                        {(art.size_bytes / 1024).toFixed(1)} KB
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-xs text-[#F2E3E0]/50">
-                  Attach carrier Proof of Delivery PDFs, support transcripts, or screenshots to embed into the PDF packet.
-                </p>
-              )}
-            </Card3DBox>
-          </div>
-
-          {/* 3D Closed-Loop Representment Submission & Outcome Tracking */}
-          <div className="pr-3">
-            <Card3DBox delayMs={440}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/70">
-                  Representment Submission &amp; Bank Outcome
-                </h3>
-                <span className="border border-[var(--hair)] bg-[#0c0302] px-2 py-0.5 font-mono text-[10px] text-[#F2E3E0]/80">
-                  STATUS: {dispute.outcome_status || dispute.status.toUpperCase()}
-                </span>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+          {/* 3. Rounded Dashed Vault Drop-Bay: Merchant Evidence Artifacts */}
+          <div
+            className="bb-spotlight bb-animate-fade-up rounded-2xl border border-dashed border-[#F2E3E0]/30 bg-[#140503]/85 p-6"
+            style={{ animationDelay: "360ms" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/75">
+                Merchant Evidence Artifacts ({uploadedEvidence.length})
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Evidence type"
+                  value={evidenceType}
+                  onChange={(e) => setEvidenceType(e.target.value)}
+                  className="rounded-lg border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0]"
+                >
+                  <option value="pod_pdf">Carrier POD PDF</option>
+                  <option value="chat_transcript">Support Chat Transcript</option>
+                  <option value="screenshot">Screenshot / App Log</option>
+                  <option value="other">Other Supporting Doc</option>
+                </select>
                 <input
                   type="text"
-                  value={outcomeNotes}
-                  onChange={(e) => setOutcomeNotes(e.target.value)}
-                  placeholder="Submission reference or bank decision notes..."
-                  className="bb-3d-input min-w-[240px] flex-1 border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
+                  value={evidenceDesc}
+                  onChange={(e) => setEvidenceDesc(e.target.value)}
+                  placeholder="Optional artifact note"
+                  className="bb-3d-input rounded-lg border border-[var(--hair)] bg-[#0c0302] px-2.5 py-1.5 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
                 />
-                <button
-                  type="button"
-                  onClick={handleSubmitRepresentment}
-                  disabled={submitting}
-                  className="bb-btn bb-btn--solid disabled:opacity-50"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>{submitting ? "Submitting..." : "Submit Representment"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRecordOutcome("WON")}
-                  disabled={recordingOutcome}
-                  className="bb-btn border-emerald-400/50 text-emerald-300 hover:border-emerald-300 disabled:opacity-50"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Mark WON</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRecordOutcome("LOST")}
-                  disabled={recordingOutcome}
-                  className="bb-btn border-[#ff4d3d]/50 text-[#ff4d3d] hover:border-[#ff4d3d] disabled:opacity-50"
-                >
-                  <span>Mark LOST</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRecordOutcome("EXPIRED")}
-                  disabled={recordingOutcome}
-                  className="bb-btn disabled:opacity-50"
-                >
-                  <span>Mark EXPIRED</span>
-                </button>
+                <label className="bb-btn cursor-pointer rounded-lg">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{uploading ? "Uploading..." : "Upload Evidence"}</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    onChange={handleUploadEvidence}
+                    disabled={uploading}
+                  />
+                </label>
               </div>
-            </Card3DBox>
+            </div>
+            {uploadedEvidence.length > 0 ? (
+              <div className="mt-3 space-y-2">
+                {uploadedEvidence.map((art) => (
+                  <div
+                    key={art.artifact_id}
+                    className="flex items-center justify-between rounded-xl border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono text-[#F2E3E0]">{art.filename}</span>
+                      <span className="ml-2 rounded border border-[var(--hair)] px-1.5 py-0.5 font-mono text-[10px] text-[#F2E3E0]/70">
+                        {art.evidence_type}
+                      </span>
+                      {art.description && <p className="mt-0.5 text-[11px] text-[#F2E3E0]/60">{art.description}</p>}
+                    </div>
+                    <span className="font-mono text-[10px] text-[#F2E3E0]/50">
+                      {(art.size_bytes / 1024).toFixed(1)} KB
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-[#F2E3E0]/50">
+                Attach carrier Proof of Delivery PDFs, support transcripts, or screenshots to embed into the PDF packet.
+              </p>
+            )}
+          </div>
+
+          {/* 4. Asymmetrical Stepped Command Console: Submission & Outcome */}
+          <div
+            className="bb-spotlight bb-animate-fade-up rounded-tl-2xl rounded-br-2xl border border-[var(--hair)] border-t-2 border-t-[#F2E3E0]/45 bg-[#1a0805]/90 p-6"
+            style={{ animationDelay: "420ms" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#F2E3E0]/75">
+                Representment Submission &amp; Bank Outcome
+              </h3>
+              <span className="rounded-full border border-[var(--hair)] bg-[#0c0302] px-3 py-0.5 font-mono text-[10px] text-[#F2E3E0]/85">
+                STATUS: {dispute.outcome_status || dispute.status.toUpperCase()}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={outcomeNotes}
+                onChange={(e) => setOutcomeNotes(e.target.value)}
+                placeholder="Submission reference or bank decision notes..."
+                className="bb-3d-input min-w-[240px] flex-1 rounded-lg border border-[var(--hair)] bg-[#0c0302] px-3 py-2 text-xs text-[#F2E3E0] placeholder:text-[#F2E3E0]/35"
+              />
+              <button
+                type="button"
+                onClick={handleSubmitRepresentment}
+                disabled={submitting}
+                className="bb-btn bb-btn--solid rounded-lg disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{submitting ? "Submitting..." : "Submit Representment"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("WON")}
+                disabled={recordingOutcome}
+                className="bb-btn rounded-lg border-emerald-400/50 text-emerald-300 hover:border-emerald-300 disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Mark WON</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("LOST")}
+                disabled={recordingOutcome}
+                className="bb-btn rounded-lg border-[#ff4d3d]/50 text-[#ff4d3d] hover:border-[#ff4d3d] disabled:opacity-50"
+              >
+                <span>Mark LOST</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRecordOutcome("EXPIRED")}
+                disabled={recordingOutcome}
+                className="bb-btn rounded-lg disabled:opacity-50"
+              >
+                <span>Mark EXPIRED</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

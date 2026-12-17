@@ -765,6 +765,33 @@
   animation: bb-float-hex 6s ease-in-out infinite;
 }
 
+/* Distinct Geometric Section Shapes */
+.bb-shape-chamfer {
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+}
+
+.bb-shape-node {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+.bb-shape-dossier {
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+}
+
+.bb-shape-dossier::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(225deg, transparent 49%, rgba(242, 227, 224, 0.14) 50%, rgba(242, 227, 224, 0.04) 100%);
+  border-bottom: 1px solid rgba(242, 227, 224, 0.25);
+  border-left: 1px solid rgba(242, 227, 224, 0.25);
+  pointer-events: none;
+}
+
 .bb-twinkle-star {
   position: absolute;
   border-radius: 9999px;

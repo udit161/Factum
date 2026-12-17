@@ -431,44 +431,51 @@ export default function App() {
             </span>
           </div>
 
-          <nav className="hidden items-center gap-7 text-sm lg:flex" aria-label="Primary Navigation">
+          <nav
+            className="hidden items-center gap-1 rounded-full border border-[var(--hair)] bg-[#140503]/90 p-1 text-xs lg:flex"
+            aria-label="Primary Navigation"
+          >
             <button
               onClick={() => handleSelectTab("disputes")}
               aria-current={activeNavTab === "disputes" ? "page" : undefined}
-              className={`relative transition-colors ${activeNavTab === "disputes"
-                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
-                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-                }`}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+                activeNavTab === "disputes"
+                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+              }`}
             >
               Disputes ({disputes.length})
             </button>
             <button
               onClick={() => handleSelectTab("gateways")}
               aria-current={activeNavTab === "gateways" ? "page" : undefined}
-              className={`relative transition-colors ${activeNavTab === "gateways"
-                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
-                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-                }`}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+                activeNavTab === "gateways"
+                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+              }`}
             >
               Gateways &amp; Orders ({orders.length})
             </button>
             <button
               onClick={() => handleSelectTab("accounts")}
               aria-current={activeNavTab === "accounts" ? "page" : undefined}
-              className={`relative transition-colors ${activeNavTab === "accounts"
-                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
-                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-                }`}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+                activeNavTab === "accounts"
+                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+              }`}
             >
               Buyer Accounts
             </button>
             <button
               onClick={() => handleSelectTab("analytics")}
               aria-current={activeNavTab === "analytics" ? "page" : undefined}
-              className={`relative transition-colors ${activeNavTab === "analytics"
-                  ? "text-[#F2E3E0] after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:bg-[#F2E3E0]"
-                  : "text-[#F2E3E0]/65 hover:text-[#F2E3E0]"
-                }`}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+                activeNavTab === "analytics"
+                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+              }`}
             >
               Analytics &amp; ROI
             </button>
