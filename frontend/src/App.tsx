@@ -64,6 +64,7 @@ export default function App() {
   const [tabDirection, setTabDirection] = useState<"forward" | "backward" | null>(null);
   const tabTimerRef = useRef<number | null>(null);
   const horizontalRef = useRef<HTMLDivElement>(null);
+  const leftPaneRef = useRef<HTMLDivElement>(null);
 
   const scrollToDashboard = useCallback(() => {
     horizontalRef.current?.scrollTo({ left: 0, behavior: "smooth" });
@@ -121,7 +122,7 @@ export default function App() {
           reason_category: "unauthorized",
           buyer_claim: "Cardholder claims transaction was unauthorized and never used the product.",
           claimed_amount: 489.0,
-          currency: "USD",
+          currency: "INR",
           status: "packet_ready",
           contradiction_score: 92,
           risk_level: "HIGH_CONTRADICTION",
@@ -161,7 +162,98 @@ export default function App() {
         },
       ]);
       setGateways([]);
-      setOrders([]);
+      setOrders([
+        {
+          order_id: "ORD-90412",
+          gateway_id: "stripe",
+          customer_id: "CUST-1001",
+          customer_name: "Marcus Vance",
+          customer_email: "marcus.vance@studio-mail.io",
+          amount: 489,
+          currency: "INR",
+          product_name: "ProStudio Audio Interface + Cloud DAW License",
+          product_type: "digital_and_physical",
+          checkout_ip: "73.162.44.19",
+          checkout_location: "Bengaluru, IN",
+          device_fingerprint: "fp_macbook_pro_99a1c",
+          historical_ips: ["73.162.44.19"],
+          historical_devices: ["fp_macbook_pro_99a1c"],
+          otp_verified: true,
+          three_ds_status: "3ds2_verified",
+          avs_result: "full_match",
+          cvv_match: true,
+          shipping_address: "42 Indiranagar 100ft Rd, Bengaluru",
+          courier_name: "UPS Express",
+          tracking_number: "1Z999AA10123456784",
+          delivery_status: "delivered",
+          delivered_at: new Date(Date.now() - 86400 * 1000 * 3).toISOString(),
+          delivery_proof: { signed_by: "M. Vance" },
+          post_purchase_logs: [],
+          purchased_at: new Date(Date.now() - 86400 * 1000 * 5).toISOString(),
+        },
+        {
+          order_id: "ORD-90488",
+          gateway_id: "razorpay",
+          customer_id: "CUST-1002",
+          customer_name: "Elena Rostova",
+          customer_email: "elena.rostova@workmail.in",
+          amount: 1249.5,
+          currency: "INR",
+          product_name: "AeroBook 14 Ultralight Workstation",
+          product_type: "physical",
+          checkout_ip: "104.28.191.12",
+          checkout_location: "Mumbai, IN",
+          device_fingerprint: "fp_win11_edge_77d4",
+          historical_ips: ["104.28.191.12"],
+          historical_devices: ["fp_win11_edge_77d4"],
+          otp_verified: true,
+          three_ds_status: "challenge_pass",
+          avs_result: "full_match",
+          cvv_match: true,
+          shipping_address: "18 Bandra West, Mumbai",
+          courier_name: "FedEx Priority",
+          tracking_number: "774920184920",
+          delivery_status: "delivered",
+          delivered_at: new Date(Date.now() - 86400 * 1000 * 2).toISOString(),
+          delivery_proof: { signed_by: "E. Rostova" },
+          post_purchase_logs: [
+            {
+              timestamp: new Date(Date.now() - 86400 * 1000).toISOString(),
+              event_type: "portal_login",
+              detail: "Warranty registration completed from 104.28.191.12",
+            },
+          ],
+          purchased_at: new Date(Date.now() - 86400 * 1000 * 4).toISOString(),
+        },
+        {
+          order_id: "ORD-90531",
+          gateway_id: "mock",
+          customer_id: "CUST-1003",
+          customer_name: "Devon Mercer",
+          customer_email: "devon.mercer@proton.me",
+          amount: 329,
+          currency: "INR",
+          product_name: "Noise-Canceling Studio Headphones",
+          product_type: "physical",
+          checkout_ip: "185.220.101.45",
+          checkout_location: "Delhi, IN",
+          device_fingerprint: "fp_unknown_linux_01x",
+          historical_ips: [],
+          historical_devices: [],
+          otp_verified: false,
+          three_ds_status: "not_enrolled",
+          avs_result: "unavailable",
+          cvv_match: true,
+          shipping_address: "9 Connaught Place, New Delhi",
+          courier_name: "DHL",
+          tracking_number: "DHL-551029384",
+          delivery_status: "in_transit",
+          delivered_at: null,
+          delivery_proof: {},
+          post_purchase_logs: [],
+          purchased_at: new Date(Date.now() - 86400 * 1000 * 1).toISOString(),
+        },
+      ]);
       setLoading(false);
       return;
     }
@@ -345,7 +437,9 @@ export default function App() {
       setTabDirection(direction);
       setTab(next);
 
-      if (window.scrollY > 220) {
+      if (leftPaneRef.current && leftPaneRef.current.scrollTop > 220) {
+        leftPaneRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (window.scrollY > 220) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -431,17 +525,14 @@ export default function App() {
             </span>
           </div>
 
-          <nav
-            className="hidden items-center gap-1 rounded-full border border-[var(--hair)] bg-[#140503]/90 p-1 text-xs lg:flex"
-            aria-label="Primary Navigation"
-          >
+          <nav className="hidden items-center gap-2.5 text-xs lg:flex" aria-label="Primary Navigation">
             <button
               onClick={() => handleSelectTab("disputes")}
               aria-current={activeNavTab === "disputes" ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+              className={`rounded-full border px-4 py-1.5 font-medium transition-all duration-300 ${
                 activeNavTab === "disputes"
-                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
-                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+                  ? "border-[#F2E3E0] bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "border-[var(--hair)] bg-[#140503]/85 text-[#F2E3E0]/75 hover:border-[#F2E3E0]/50 hover:bg-[#1a0805] hover:text-[#F2E3E0]"
               }`}
             >
               Disputes ({disputes.length})
@@ -449,10 +540,10 @@ export default function App() {
             <button
               onClick={() => handleSelectTab("gateways")}
               aria-current={activeNavTab === "gateways" ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+              className={`rounded-full border px-4 py-1.5 font-medium transition-all duration-300 ${
                 activeNavTab === "gateways"
-                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
-                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+                  ? "border-[#F2E3E0] bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "border-[var(--hair)] bg-[#140503]/85 text-[#F2E3E0]/75 hover:border-[#F2E3E0]/50 hover:bg-[#1a0805] hover:text-[#F2E3E0]"
               }`}
             >
               Gateways &amp; Orders ({orders.length})
@@ -460,10 +551,10 @@ export default function App() {
             <button
               onClick={() => handleSelectTab("accounts")}
               aria-current={activeNavTab === "accounts" ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+              className={`rounded-full border px-4 py-1.5 font-medium transition-all duration-300 ${
                 activeNavTab === "accounts"
-                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
-                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+                  ? "border-[#F2E3E0] bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "border-[var(--hair)] bg-[#140503]/85 text-[#F2E3E0]/75 hover:border-[#F2E3E0]/50 hover:bg-[#1a0805] hover:text-[#F2E3E0]"
               }`}
             >
               Buyer Accounts
@@ -471,10 +562,10 @@ export default function App() {
             <button
               onClick={() => handleSelectTab("analytics")}
               aria-current={activeNavTab === "analytics" ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-all duration-300 ${
+              className={`rounded-full border px-4 py-1.5 font-medium transition-all duration-300 ${
                 activeNavTab === "analytics"
-                  ? "bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
-                  : "text-[#F2E3E0]/70 hover:bg-[#F2E3E0]/10 hover:text-[#F2E3E0]"
+                  ? "border-[#F2E3E0] bg-[#F2E3E0] text-[#0c0302] shadow-[0_4px_16px_rgba(242,227,224,0.22)]"
+                  : "border-[var(--hair)] bg-[#140503]/85 text-[#F2E3E0]/75 hover:border-[#F2E3E0]/50 hover:bg-[#1a0805] hover:text-[#F2E3E0]"
               }`}
             >
               Analytics &amp; ROI
@@ -482,13 +573,22 @@ export default function App() {
           </nav>
 
           <div className="hidden items-center gap-2.5 lg:flex">
-            <div className="mr-1 flex items-center gap-2 border border-[var(--hair)] bg-[#1a0805]/80 px-3 py-1.5 text-right">
-              <span className="bb-live-dot h-2 w-2 rounded-full bg-[#F2E3E0]" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => handleSelectTab("gateways")}
+              title="Active Merchant Workspace — Click to view Gateways & Orders"
+              className="mr-1 flex items-center gap-2.5 rounded-full border border-[var(--hair)] bg-[#1a0805]/85 px-3.5 py-1.5 text-left transition-colors hover:border-[#F2E3E0]/50 hover:bg-[#1a0805]"
+            >
+              <span className="bb-live-dot h-2 w-2 shrink-0 rounded-full bg-[#F2E3E0]" aria-hidden="true" />
               <div>
-                <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">{session?.merchantName}</div>
-                <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">{session?.merchantId}</div>
+                <div className="text-[11px] font-medium leading-tight text-[#F2E3E0]">
+                  {session?.merchantName || "Factum Merchant"}
+                </div>
+                <div className="font-mono text-[10px] leading-tight text-[#F2E3E0]/55">
+                  {session?.merchantId || "WORKSPACE LIVE"}
+                </div>
               </div>
-            </div>
+            </button>
             <button
               onClick={() => {
                 setSimulatorOrder(null);
@@ -797,27 +897,23 @@ export default function App() {
         <CustomCursor />
         <div
           ref={horizontalRef}
-          className="flex h-screen w-screen snap-x snap-mandatory overflow-x-auto overflow-y-hidden bg-[#0c0302]"
+          className={`flex h-[100dvh] w-full overscroll-x-contain bg-[#0c0302] ${
+            selectedDispute
+              ? "snap-x snap-proximity overflow-x-auto overflow-y-hidden"
+              : "overflow-hidden"
+          }`}
         >
           {/* Left Page: Main Merchant Command Center */}
-          <div className="relative h-screen w-screen shrink-0 snap-start overflow-y-auto">
+          <div
+            ref={leftPaneRef}
+            className="relative h-[100dvh] w-full shrink-0 snap-start overflow-y-auto overflow-x-hidden"
+          >
             {dashboardContent}
-            {selectedDispute && (
-              <button
-                type="button"
-                onClick={() => openInspect(selectedDispute)}
-                className="bb-btn bb-btn--solid fixed bottom-5 right-6 z-30 shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
-                title="Scroll right to Inspect view"
-              >
-                <span>Inspect {selectedDispute.dispute_id}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            )}
           </div>
 
           {/* Right Page: Horizontally Scrollable Dispute Inspect View */}
           {selectedDispute && (
-            <div className="h-screen w-screen shrink-0 snap-start overflow-y-auto">
+            <div className="h-[100dvh] w-full shrink-0 snap-start overflow-y-auto overflow-x-hidden">
               <DisputeDetailDrawer
                 mode="page"
                 dispute={selectedDispute}

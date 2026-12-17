@@ -181,7 +181,7 @@ export function DisputeQueue({ disputes, selectedId, onSelect }: DisputeQueuePro
 
                     {/* Amount */}
                     <div className="font-mono text-xs font-medium tabular-nums text-[#F2E3E0] lg:text-right">
-                      {d.currency} {d.claimed_amount.toFixed(2)}
+                      ₹{d.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
 
                     {/* Contradiction */}

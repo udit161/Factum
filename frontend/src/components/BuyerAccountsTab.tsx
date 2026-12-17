@@ -128,30 +128,59 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
       const primary = sortedOrders[0];
       const totalSpent = sortedOrders.reduce((s, o) => s + o.amount, 0);
       const totalDisputed = sortedDisputes.reduce((s, d) => s + d.claimed_amount, 0);
-      const otpCount = sortedOrders.filter((o) => o.otp_verified).length;
-      const otpPassRate = sortedOrders.length ? (otpCount / sortedOrders.length) * 100 : 0;
 
-      const deviceMatchedOrders = sortedOrders.filter((o) => {
-        if (o.historical_devices?.includes(o.device_fingerprint)) return true;
+      // Composite Auth Trust: OTP (40) + 3DS (30) + AVS (15) + CVV (15)
+      const authSum = sortedOrders.reduce((sum, o) => {
+        const otpPts = o.otp_verified ? 40 : 0;
+        const threeDsPts =
+          o.three_ds_status === "3ds2_verified" || o.three_ds_status === "challenge_pass"
+            ? 30
+            : o.three_ds_status === "frictionless"
+            ? 22
+            : 0;
+        const avsPts = o.avs_result === "full_match" ? 15 : o.avs_result === "partial" ? 8 : 0;
+        const cvvPts = o.cvv_match ? 15 : 0;
+        return sum + otpPts + threeDsPts + avsPts + cvvPts;
+      }, 0);
+      const otpPassRate = sortedOrders.length ? authSum / sortedOrders.length : 0;
+
+      // Practical IP & Device Consistency (repeat orders boost confidence; single-order capped at 78%)
+      const devSum = sortedOrders.reduce((sum, o) => {
         const linkedDispute = sortedDisputes.find((d) => d.order_id === o.order_id);
-        return Boolean(linkedDispute?.collected_evidence?.telemetry?.device_matches_history);
-      }).length;
-      const deviceMatchRate = sortedOrders.length ? (deviceMatchedOrders / sortedOrders.length) * 100 : 0;
+        const tel = linkedDispute?.collected_evidence?.telemetry;
+        const devMatch = Boolean(
+          tel?.device_matches_history || o.historical_devices?.includes(o.device_fingerprint)
+        );
+        const ipMatch = Boolean(tel?.ip_matches_history || o.historical_ips?.includes(o.checkout_ip));
+        let pts = (devMatch ? 45 : 10) + (ipMatch ? 40 : 5);
+        if (sortedOrders.length > 1) pts += 15;
+        return sum + Math.min(sortedOrders.length > 1 ? 100 : 78, pts);
+      }, 0);
+      const deviceMatchRate = sortedOrders.length ? devSum / sortedOrders.length : 0;
 
-      const deliveredCount = sortedOrders.filter(
-        (o) => o.delivery_status === "delivered" || o.post_purchase_logs.length > 0
-      ).length;
-      const deliveredRate = sortedOrders.length ? (deliveredCount / sortedOrders.length) * 100 : 0;
-
-      const disputeRate = sortedOrders.length
-        ? Math.min(100, (sortedDisputes.length / sortedOrders.length) * 100)
-        : sortedDisputes.length > 0
-        ? 100
-        : 0;
+      // Fulfillment & Post-Purchase Usage Proof: Delivered (55) + Proof/Signature (20) + Usage Logs (25)
+      const fulSum = sortedOrders.reduce((sum, o) => {
+        const delPts = o.delivery_status === "delivered" ? 55 : o.delivery_status === "in_transit" ? 20 : 0;
+        const podPts = Object.keys(o.delivery_proof || {}).length > 0 ? 20 : 0;
+        const usagePts = o.post_purchase_logs.length > 0 ? Math.min(25, 15 + o.post_purchase_logs.length * 5) : 0;
+        return sum + delPts + podPts + usagePts;
+      }, 0);
+      const deliveredRate = sortedOrders.length ? fulSum / sortedOrders.length : 0;
 
       const avgContradiction = sortedDisputes.length
         ? sortedDisputes.reduce((s, d) => s + d.contradiction_score, 0) / sortedDisputes.length
         : 0;
+
+      // Practical Dispute Risk: blends dispute ratio with lack of contradiction defense
+      const rawDisputeRatio = sortedOrders.length
+        ? Math.min(1, sortedDisputes.length / sortedOrders.length)
+        : sortedDisputes.length > 0
+        ? 1
+        : 0;
+      const disputeRate =
+        sortedDisputes.length === 0
+          ? 0
+          : Math.round(rawDisputeRatio * 55 + ((100 - avgContradiction) / 100) * 45);
 
       const ips = new Set<string>();
       const devs = new Set<string>();
@@ -207,18 +236,18 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
   const activeBuyer =
     filteredBuyers.find((b) => b.key === selectedKey) || filteredBuyers[0] || buyers[0] || null;
 
-  const maxSpend = useMemo(() => Math.max(1, ...buyers.map((b) => b.totalSpent)), [buyers]);
+  const maxSpend = useMemo(() => Math.max(2500, ...buyers.map((b) => b.totalSpent * 1.25)), [buyers]);
 
   const graphAspects = useMemo<BuyerGraphAspect[]>(() => {
     if (!activeBuyer) return [];
-    const spendScore = Math.min(100, (activeBuyer.totalSpent / maxSpend) * 100);
+    const spendScore = Math.max(8, Math.min(100, Math.round((activeBuyer.totalSpent / maxSpend) * 100)));
     return [
       {
         id: "spend",
         label: "Lifetime Spend Volume",
         shortLabel: "Spend",
         value: spendScore,
-        rawDisplay: `${activeBuyer.currency} ${activeBuyer.totalSpent.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`,
+        rawDisplay: `₹${activeBuyer.totalSpent.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         detail: `${activeBuyer.orders.length} total order(s) relative to top merchant buyer account.`,
       },
       {
@@ -361,7 +390,7 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
                         <div>
                           <div className="text-[9px] uppercase text-[#F2E3E0]/45">Total Paid</div>
                           <div className="text-[#F2E3E0]">
-                            {b.currency} {b.totalSpent.toFixed(0)}
+                            ₹{b.totalSpent.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                           </div>
                         </div>
                         <div className="text-right">
@@ -411,7 +440,7 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
                 <div className="border border-[var(--hair)] bg-[#0c0302]/80 p-3">
                   <div className="text-[10px] uppercase text-[#F2E3E0]/50">Total Paid</div>
                   <div className="mt-1 text-base text-[#F2E3E0]">
-                    {activeBuyer.currency} {activeBuyer.totalSpent.toFixed(2)}
+                    ₹{activeBuyer.totalSpent.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                 </div>
                 <div className="border border-[var(--hair)] bg-[#0c0302]/80 p-3">
@@ -421,7 +450,7 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
                       activeBuyer.totalDisputed > 0 ? "text-[#ff4d3d]" : "text-[#F2E3E0]"
                     }`}
                   >
-                    {activeBuyer.currency} {activeBuyer.totalDisputed.toFixed(2)}
+                    ₹{activeBuyer.totalDisputed.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
@@ -545,7 +574,7 @@ export function BuyerAccountsTab({ orders, disputes, onInspectDispute }: BuyerAc
 
                       <div className="flex items-center gap-3 font-mono">
                         <span className="text-sm font-medium tabular-nums text-[#F2E3E0]">
-                          {o.currency} {o.amount.toFixed(2)}
+                          ₹{o.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4 text-[#F2E3E0]/60" />

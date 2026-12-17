@@ -264,7 +264,7 @@ export function GatewayOrderMonitor({
                   </div>
 
                   <div className="font-mono font-medium tabular-nums text-[#F2E3E0] lg:text-right">
-                    {o.currency} {o.amount.toFixed(2)}
+                    ₹{o.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
 
                   <div className="lg:text-right">

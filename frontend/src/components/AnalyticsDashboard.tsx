@@ -53,10 +53,10 @@ export function AnalyticsDashboard() {
             <DollarSign className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-light text-emerald-300">
-            ${summary.total_recovered_revenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            ₹{summary.total_recovered_revenue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-[11px] text-[#F2E3E0]/50">
-            Out of ${summary.total_claimed_amount.toLocaleString("en-US", { minimumFractionDigits: 2 })} claimed
+            Out of ₹{summary.total_claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} claimed
           </div>
         </div>
 
@@ -132,7 +132,7 @@ export function AnalyticsDashboard() {
                   <td className="px-5 py-3 font-mono text-[#ff4d3d]">{row.lost}</td>
                   <td className="px-5 py-3 font-mono text-[#F2E3E0]">{row.win_rate.toFixed(1)}%</td>
                   <td className="px-5 py-3 text-right font-mono text-emerald-300">
-                    ${row.recovered_amount.toFixed(2)}
+                    ₹{row.recovered_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                 </tr>
               ))}

@@ -144,7 +144,8 @@ export function DisputeDetailDrawer({
               </div>
               <p className="mt-1 text-xs text-[#F2E3E0]/60">
                 Order <span className="font-mono text-[#F2E3E0]">{dispute.order_id}</span> —{" "}
-                {dispute.customer_name || "Cardholder"} — {dispute.currency} {dispute.claimed_amount.toFixed(2)}
+                {dispute.customer_name || "Cardholder"} — ₹
+                {dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -191,10 +192,10 @@ export function DisputeDetailDrawer({
         {/* 3D Arbitration Verdict & Parcel Evidence Strip (Page Mode) */}
         {mode === "page" && (
           <div className="grid grid-cols-1 gap-6 pt-2 pr-3 lg:grid-cols-12">
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-6">
               <Card3DBox delayMs={0}>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                <div className="flex items-center justify-between gap-6 py-2">
+                  <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
                     <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
                       <circle
                         cx="50"
@@ -203,7 +204,7 @@ export function DisputeDetailDrawer({
                         fill="none"
                         stroke="#F2E3E0"
                         strokeOpacity="0.14"
-                        strokeWidth="4"
+                        strokeWidth="4.5"
                       />
                       <circle
                         cx="50"
@@ -211,44 +212,48 @@ export function DisputeDetailDrawer({
                         r="42"
                         fill="none"
                         stroke={dispute.contradiction_score >= 70 ? "#F2E3E0" : "#ff4d3d"}
-                        strokeWidth="4.5"
+                        strokeWidth="5"
                         strokeLinecap="round"
                         strokeDasharray={`${Math.round((dispute.contradiction_score / 100) * 264)} 264`}
                         style={{ transition: "stroke-dasharray 0.9s cubic-bezier(0.22, 1, 0.36, 1)" }}
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
-                      <span className="text-xl font-medium tabular-nums text-[#F2E3E0]">
+                      <span className="text-3xl font-medium tabular-nums text-[#F2E3E0]">
                         <AnimatedNumber value={dispute.contradiction_score} />
                       </span>
-                      <span className="text-[9px] uppercase tracking-wider text-[#F2E3E0]/50">Score</span>
+                      <span className="text-[10px] uppercase tracking-wider text-[#F2E3E0]/55">Score</span>
                     </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-[#F2E3E0]/55">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="text-[11px] uppercase tracking-[0.14em] text-[#F2E3E0]/55">
                       Arbitration Verdict
                     </div>
-                    <div className="mt-1 font-mono text-sm font-medium text-[#F2E3E0]">
+                    <div className="font-mono text-lg font-medium text-[#F2E3E0]">
                       {dispute.recommended_action.replace(/_/g, " ")}
                     </div>
-                    <div className="mt-1 font-mono text-[11px] text-[#F2E3E0]/60">
+                    <div className="font-mono text-xs text-[#F2E3E0]/65">
                       {dispute.proof_flags.filter((f) => f.contradicts_claim).length} / {dispute.proof_flags.length} flags contradict claim
+                    </div>
+                    <div className="pt-1 font-mono text-[11px] uppercase tracking-wider text-[#F2E3E0]/50">
+                      Risk Tier: <span className="text-[#F2E3E0]/85">{dispute.risk_level.replace(/_/g, " ")}</span>
                     </div>
                   </div>
                 </div>
               </Card3DBox>
             </div>
 
-            <div className="lg:col-span-8">
+            <div className="lg:col-span-6">
               <Card3DBox delayMs={90}>
-                <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 py-2">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-[#F2E3E0]/60">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#F2E3E0]/80" />
                       <span>Sealed Evidence Parcel // {dispute.dispute_id}</span>
                     </div>
                     <div className="text-lg font-light text-[#F2E3E0]">
-                      {dispute.customer_name || "Cardholder"} — {dispute.currency} {dispute.claimed_amount.toFixed(2)}
+                      {dispute.customer_name || "Cardholder"} — ₹
+                      {dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     <div className="font-mono text-[11px] text-[#F2E3E0]/55">
                       Status: <span className="uppercase text-[#F2E3E0]">{dispute.status}</span> · Gateway:{" "}
@@ -286,7 +291,7 @@ export function DisputeDetailDrawer({
               <div>
                 <span className="text-[#F2E3E0]/50">Claimed:</span>{" "}
                 <span className="font-mono text-[#F2E3E0]">
-                  {dispute.currency} {dispute.claimed_amount.toFixed(2)}
+                  ₹{dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>

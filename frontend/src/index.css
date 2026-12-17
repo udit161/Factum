@@ -976,9 +976,10 @@
 }
 
 .bb-scroll-pane {
-  height: 100vh;
-  overflow: hidden;
-  contain: layout style paint;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  contain: layout style;
   backface-visibility: hidden;
 }
 
