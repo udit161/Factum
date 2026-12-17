@@ -63,6 +63,32 @@ export default function App() {
   } | null>(null);
   const [tabDirection, setTabDirection] = useState<"forward" | "backward" | null>(null);
   const tabTimerRef = useRef<number | null>(null);
+  const horizontalRef = useRef<HTMLDivElement>(null);
+
+  const scrollToDashboard = useCallback(() => {
+    horizontalRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, []);
+
+  const openInspect = useCallback((dispute: DisputeCase) => {
+    setSelectedDispute(dispute);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (horizontalRef.current) {
+          horizontalRef.current.scrollTo({
+            left: horizontalRef.current.clientWidth,
+            behavior: "smooth",
+          });
+        }
+      });
+    });
+  }, []);
+
+  const closeInspect = useCallback(() => {
+    horizontalRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+    window.setTimeout(() => {
+      setSelectedDispute(null);
+    }, 420);
+  }, []);
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [gateways, setGateways] = useState<GatewayConnector[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -370,8 +396,8 @@ export default function App() {
 
   const handleSimulated = (created: DisputeCase) => {
     setDisputes((prev) => [created, ...prev]);
-    setSelectedDispute(created);
     handleSelectTab("disputes");
+    openInspect(created);
   };
 
   const handleDisputeUpdated = (updated: DisputeCase) => {
@@ -715,7 +741,7 @@ export default function App() {
               <DisputeQueue
                 disputes={disputes}
                 selectedId={selectedDispute?.dispute_id || null}
-                onSelect={(d) => setSelectedDispute(d)}
+                onSelect={openInspect}
               />
             ) : tab === "gateways" ? (
               <GatewayOrderMonitor
@@ -731,7 +757,7 @@ export default function App() {
               <BuyerAccountsTab
                 orders={orders}
                 disputes={disputes}
-                onInspectDispute={(d) => setSelectedDispute(d)}
+                onInspectDispute={openInspect}
               />
             ) : (
               <AnalyticsDashboard />
@@ -748,12 +774,6 @@ export default function App() {
         </div>
       </footer>
 
-      <DisputeDetailDrawer
-        dispute={selectedDispute}
-        onClose={() => setSelectedDispute(null)}
-        onUpdated={handleDisputeUpdated}
-      />
-
       <WebhookSimulatorModal
         open={simulatorOpen}
         orders={orders}
@@ -768,7 +788,39 @@ export default function App() {
     return (
       <>
         <CustomCursor />
-        {dashboardContent}
+        <div
+          ref={horizontalRef}
+          className="flex h-screen w-screen snap-x snap-mandatory overflow-x-auto overflow-y-hidden bg-[#0c0302]"
+        >
+          {/* Left Page: Main Merchant Command Center */}
+          <div className="relative h-screen w-screen shrink-0 snap-start overflow-y-auto">
+            {dashboardContent}
+            {selectedDispute && (
+              <button
+                type="button"
+                onClick={() => openInspect(selectedDispute)}
+                className="bb-btn bb-btn--solid fixed bottom-5 right-6 z-30 shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
+                title="Scroll right to Inspect view"
+              >
+                <span>Inspect {selectedDispute.dispute_id}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Right Page: Horizontally Scrollable Dispute Inspect View */}
+          {selectedDispute && (
+            <div className="h-screen w-screen shrink-0 snap-start overflow-y-auto">
+              <DisputeDetailDrawer
+                mode="page"
+                dispute={selectedDispute}
+                onBack={scrollToDashboard}
+                onClose={closeInspect}
+                onUpdated={handleDisputeUpdated}
+              />
+            </div>
+          )}
+        </div>
       </>
     );
   }

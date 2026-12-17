@@ -738,6 +738,33 @@
   animation: bb-wheel-rotate 6.5s linear infinite reverse;
 }
 
+@keyframes bb-spin-3d-gyro {
+  0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+}
+
+@keyframes bb-spin-3d-y {
+  0%   { transform: rotateX(-14deg) rotateY(0deg); }
+  100% { transform: rotateX(-14deg) rotateY(360deg); }
+}
+
+@keyframes bb-float-hex {
+  0%, 100% { transform: rotateX(12deg) rotateY(-18deg) translateY(0px); }
+  50%      { transform: rotateX(-10deg) rotateY(18deg) translateY(-5px); }
+}
+
+.bb-shape-gyro {
+  animation: bb-spin-3d-gyro 11s linear infinite;
+}
+
+.bb-shape-octa {
+  animation: bb-spin-3d-y 12s linear infinite;
+}
+
+.bb-shape-hex {
+  animation: bb-float-hex 6s ease-in-out infinite;
+}
+
 .bb-twinkle-star {
   position: absolute;
   border-radius: 9999px;
@@ -1174,7 +1201,10 @@
   .bb-tab-exit-forward,
   .bb-tab-exit-backward,
   .bb-ring-orbit,
-  .bb-ring-orbit-rev {
+  .bb-ring-orbit-rev,
+  .bb-shape-gyro,
+  .bb-shape-octa,
+  .bb-shape-hex {
     animation: none !important;
   }
 
