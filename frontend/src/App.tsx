@@ -72,16 +72,19 @@ export default function App() {
 
   const openInspect = useCallback((dispute: DisputeCase) => {
     setSelectedDispute(dispute);
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (horizontalRef.current) {
-          horizontalRef.current.scrollTo({
-            left: horizontalRef.current.clientWidth,
-            behavior: "smooth",
-          });
-        }
-      });
-    });
+    window.setTimeout(() => {
+      const el = horizontalRef.current;
+      if (!el) return;
+      const targetLeft = Math.max(el.clientWidth, el.scrollWidth - el.clientWidth);
+      if (targetLeft > 0) {
+        el.scrollTo({ left: targetLeft, behavior: "smooth" });
+        window.setTimeout(() => {
+          if (horizontalRef.current && Math.abs(horizontalRef.current.scrollLeft - targetLeft) > 24) {
+            horizontalRef.current.scrollLeft = targetLeft;
+          }
+        }, 550);
+      }
+    }, 80);
   }, []);
 
   const closeInspect = useCallback(() => {
@@ -899,21 +902,21 @@ export default function App() {
           ref={horizontalRef}
           className={`flex h-[100dvh] w-full overscroll-x-contain bg-[#0c0302] ${
             selectedDispute
-              ? "snap-x snap-proximity overflow-x-auto overflow-y-hidden"
+              ? "overflow-x-auto overflow-y-hidden"
               : "overflow-hidden"
           }`}
         >
           {/* Left Page: Main Merchant Command Center */}
           <div
             ref={leftPaneRef}
-            className="relative h-[100dvh] w-full shrink-0 snap-start overflow-y-auto overflow-x-hidden"
+            className="relative h-[100dvh] w-full shrink-0 overflow-y-auto overflow-x-hidden"
           >
             {dashboardContent}
           </div>
 
           {/* Right Page: Horizontally Scrollable Dispute Inspect View */}
           {selectedDispute && (
-            <div className="h-[100dvh] w-full shrink-0 snap-start overflow-y-auto overflow-x-hidden">
+            <div className="h-[100dvh] w-full shrink-0 overflow-y-auto overflow-x-hidden">
               <DisputeDetailDrawer
                 mode="page"
                 dispute={selectedDispute}

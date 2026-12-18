@@ -145,7 +145,7 @@ export function DisputeDetailDrawer({
               <p className="mt-1 text-xs text-[#F2E3E0]/60">
                 Order <span className="font-mono text-[#F2E3E0]">{dispute.order_id}</span> —{" "}
                 {dispute.customer_name || "Cardholder"} — ₹
-                {dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {Number(dispute.claimed_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -230,13 +230,13 @@ export function DisputeDetailDrawer({
                       Arbitration Verdict
                     </div>
                     <div className="font-mono text-lg font-medium text-[#F2E3E0]">
-                      {dispute.recommended_action.replace(/_/g, " ")}
+                      {(dispute.recommended_action || "REVIEW").replace(/_/g, " ")}
                     </div>
                     <div className="font-mono text-xs text-[#F2E3E0]/65">
-                      {dispute.proof_flags.filter((f) => f.contradicts_claim).length} / {dispute.proof_flags.length} flags contradict claim
+                      {(dispute.proof_flags || []).filter((f) => f.contradicts_claim).length} / {(dispute.proof_flags || []).length} flags contradict claim
                     </div>
                     <div className="pt-1 font-mono text-[11px] uppercase tracking-wider text-[#F2E3E0]/50">
-                      Risk Tier: <span className="text-[#F2E3E0]/85">{dispute.risk_level.replace(/_/g, " ")}</span>
+                      Risk Tier: <span className="text-[#F2E3E0]/85">{(dispute.risk_level || "LOW").replace(/_/g, " ")}</span>
                     </div>
                   </div>
                 </div>
@@ -253,11 +253,11 @@ export function DisputeDetailDrawer({
                     </div>
                     <div className="text-lg font-light text-[#F2E3E0]">
                       {dispute.customer_name || "Cardholder"} — ₹
-                      {dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {Number(dispute.claimed_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     <div className="font-mono text-[11px] text-[#F2E3E0]/55">
-                      Status: <span className="uppercase text-[#F2E3E0]">{dispute.status}</span> · Gateway:{" "}
-                      <span className="uppercase text-[#F2E3E0]">{dispute.gateway_provider}</span>
+                      Status: <span className="uppercase text-[#F2E3E0]">{dispute.status || "ingested"}</span> · Gateway:{" "}
+                      <span className="uppercase text-[#F2E3E0]">{dispute.gateway_provider || "mock"}</span>
                     </div>
                   </div>
                   <div className="pr-3">
@@ -291,7 +291,7 @@ export function DisputeDetailDrawer({
               <div>
                 <span className="text-[#F2E3E0]/50">Claimed:</span>{" "}
                 <span className="font-mono text-[#F2E3E0]">
-                  ₹{dispute.claimed_amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ₹{Number(dispute.claimed_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>
@@ -355,7 +355,7 @@ export function DisputeDetailDrawer({
               Deterministic Contradiction Rule Checks
             </h3>
             <div className="mt-3 divide-y divide-[var(--hair)] border-t border-[var(--hair)]">
-              {dispute.proof_flags.map((flag, idx) => (
+              {(dispute.proof_flags || []).map((flag, idx) => (
                 <div
                   key={flag.rule_id}
                   style={{ animationDelay: `${260 + idx * 60}ms` }}
@@ -427,7 +427,7 @@ export function DisputeDetailDrawer({
                 { id: "draft_rebuttal", label: "04 Rebuttal" },
                 { id: "compile_packet", label: "05 Compile" },
               ].map((stage, idx) => {
-                const matched = dispute.agent_trace.find((s) => s.node === stage.id);
+                const matched = (dispute.agent_trace || []).find((s) => s.node === stage.id);
                 const done = Boolean(matched) || dispute.status === "packet_ready";
                 return (
                   <div
@@ -458,9 +458,9 @@ export function DisputeDetailDrawer({
               })}
             </div>
 
-            {dispute.agent_trace.length > 0 && (
+            {(dispute.agent_trace || []).length > 0 && (
               <div className="mt-3 space-y-2">
-                {dispute.agent_trace.map((step, idx) => (
+                {(dispute.agent_trace || []).map((step, idx) => (
                   <div
                     key={`${step.node}-${idx}`}
                     style={{ animationDelay: `${340 + idx * 60}ms` }}
@@ -474,7 +474,7 @@ export function DisputeDetailDrawer({
                       <p className="mt-1 pl-6 text-xs text-[#F2E3E0]/65">{step.summary}</p>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] text-[#F2E3E0]/45">
-                      {step.completed_at.slice(11, 19)} UTC
+                      {(step.completed_at || "").slice(11, 19) || "00:00:00"} UTC
                     </span>
                   </div>
                 ))}
@@ -589,7 +589,7 @@ export function DisputeDetailDrawer({
                 Representment Submission &amp; Bank Outcome
               </h3>
               <span className="rounded-full border border-[var(--hair)] bg-[#0c0302] px-3 py-0.5 font-mono text-[10px] text-[#F2E3E0]/85">
-                STATUS: {dispute.outcome_status || dispute.status.toUpperCase()}
+                STATUS: {(dispute.outcome_status || dispute.status || "ingested").toUpperCase()}
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">

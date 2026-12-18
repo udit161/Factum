@@ -166,4 +166,37 @@ describe("Factum Frontend Components & API Client", () => {
     );
     expect(onUnauth).toHaveBeenCalledTimes(1);
   });
+
+  it("opens Inspect cleanly when clicking Inspect button on a newly simulated dispute", () => {
+    const simulatedDispute: DisputeCase = {
+      ...sampleDispute,
+      dispute_id: "DSP-SIM-NEW999",
+      order_id: "ORD-SIM-999",
+      agent_trace: [],
+      proof_flags: [],
+    };
+    const onSelect = vi.fn();
+    render(
+      <DisputeQueue
+        disputes={[simulatedDispute, sampleDispute]}
+        selectedId={null}
+        onSelect={onSelect}
+      />
+    );
+
+    const inspectButtons = screen.getAllByRole("button", { name: /Inspect/i });
+    fireEvent.click(inspectButtons[0]);
+    expect(onSelect).toHaveBeenCalledWith(simulatedDispute);
+
+    render(
+      <DisputeDetailDrawer
+        mode="page"
+        dispute={simulatedDispute}
+        onBack={vi.fn()}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(screen.getAllByText("DSP-SIM-NEW999").length).toBeGreaterThan(0);
+  });
 });

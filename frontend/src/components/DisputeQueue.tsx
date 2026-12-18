@@ -218,10 +218,17 @@ export function DisputeQueue({ disputes, selectedId, onSelect }: DisputeQueuePro
 
                     {/* Packet */}
                     <div className="lg:text-right">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#F2E3E0]/35 px-2.5 py-1 text-[11px] font-medium text-[#F2E3E0] hover:bg-[#F2E3E0] hover:text-[#0c0302]">
-                        Inspect
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelect(d);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#F2E3E0]/35 px-2.5 py-1 text-[11px] font-medium text-[#F2E3E0] transition-colors hover:bg-[#F2E3E0] hover:text-[#0c0302]"
+                      >
+                        <span>Inspect</span>
                         <ArrowUpRight className="h-3 w-3" />
-                      </span>
+                      </button>
                     </div>
                   </div>
                 );

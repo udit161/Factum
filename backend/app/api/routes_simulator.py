@@ -148,6 +148,8 @@ async def simulate_chargeback_webhook(
     )
     if order is None:
         if payload.auto_seed_order:
+            if db.query(OrderRecord).filter(OrderRecord.order_id == order_id).first():
+                order_id = f"ORD-SIM-{uuid.uuid4().hex[:6].upper()}"
             order = _create_simulated_order(
                 db,
                 order_id=order_id,
